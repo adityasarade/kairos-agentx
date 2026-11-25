@@ -1,0 +1,110 @@
+"""Vocabulary that maps how Indian shoppers talk onto the catalogue's canonical filter values.
+
+Canonical values (categories, colours, brands, sizes) are read from catalogue.csv at start-up;
+everything else here is hand-curated surface forms: English synonyms, Hinglish, number words.
+Multi-word forms are matched longest-first by the parser, so "navy blue" beats "navy" + "blue".
+"""
+
+CATEGORY_FORMS = {
+    "running shoes": ["running shoes", "running shoe", "runners", "runner", "running",
+                      "jogging shoes", "jogging shoe", "jogging", "sports shoes", "sport shoes",
+                      "sports shoe", "trainers", "trainer", "running sneakers", "run shoes"],
+    "sneakers": ["sneakers", "sneaker", "casual shoes", "casual shoe", "casual sneakers",
+                 "kicks", "sneekers", "snickers", "canvas shoes", "everyday shoes", "street shoes"],
+    "sandals": ["sandals", "sandal", "slides", "slide", "floaters", "floater", "flip flops",
+                "flip-flops", "flipflops", "chappals", "chappal", "slippers", "slipper", "sliders"],
+    "t-shirts": ["t-shirts", "t-shirt", "t shirts", "t shirt", "tshirts", "tshirt", "tees",
+                 "tee", "tee shirt", "tee shirts", "tee-shirt", "teeshirt", "round neck"],
+    "shirts": ["shirts", "shirt", "formal shirt", "casual shirt", "button down", "button-down"],
+    "jeans": ["jeans", "jean", "denims", "denim", "denim jeans", "pair of jeans"],
+    "dresses": ["dresses", "dress", "frock", "frocks", "gown", "one piece", "one-piece"],
+    "kurtas": ["kurtas", "kurta", "kurti", "kurtis"],
+    "hoodies": ["hoodies", "hoodie", "hoody", "hooded sweatshirt", "hooded sweatshirts",
+                "sweatshirt", "sweatshirts", "hodie", "hooded", "sweat shirt"],
+    "jackets": ["jackets", "jacket", "windcheater", "bomber", "bomber jacket", "jaket", "coat"],
+    "track pants": ["track pants", "track pant", "trackpants", "trackpant", "joggers", "jogger",
+                    "jogger pants", "lowers", "trackies", "track bottoms", "sweatpants"],
+    "backpacks": ["backpacks", "backpack", "back pack", "bag pack", "bagpack", "rucksack",
+                  "rucksacks", "school bag", "college bag", "laptop bag", "bag", "bags"],
+    "caps": ["caps", "cap", "baseball cap", "baseball caps", "hat", "topi"],
+    "headphones": ["headphones", "headphone", "headset", "headsets", "earphones", "earphone",
+                   "over ear headphones", "over-ear headphones"],
+    "watches": ["watches", "watch", "wrist watch", "wristwatch", "wrist-watch", "ghadi"],
+    "wallets": ["wallets", "wallet", "purse", "billfold", "money purse"],
+}
+
+COLOUR_FORMS = {
+    "beige": ["beige", "cream", "off white", "off-white"],
+    "black": ["black", "kaala", "kala", "kaali", "kali", "jet black"],
+    "blue": ["blue", "neela", "nila", "neeli", "nili", "light blue", "sky blue", "aasmani"],
+    "brown": ["brown", "bhura", "bhoora", "bhuri", "chocolate", "coffee"],
+    "gold": ["gold", "golden", "sunehra", "sunehri"],
+    "green": ["green", "hara", "hari"],
+    "grey": ["grey", "gray", "charcoal"],
+    "maroon": ["maroon", "burgundy", "wine", "wine red"],
+    "navy": ["navy", "navy blue", "dark blue", "navy-blue"],
+    "olive": ["olive", "olive green", "olive-green", "army green"],
+    "pink": ["pink", "gulabi"],
+    "red": ["red", "laal", "lal"],
+    "silver": ["silver", "chandi", "chaandi"],
+    "tan": ["tan", "camel"],
+    "white": ["white", "safed", "safaid", "sufaid", "shwet"],
+    "yellow": ["yellow", "peela", "pila", "peeli", "pili"],
+}
+
+# Letter sizes, by surface form. Number sizes are handled by the parser with cue words.
+LETTER_SIZE_FORMS = {
+    "XS": ["xs", "extra small", "x-small", "x small", "xsmall"],
+    "S": ["s", "small"],
+    "M": ["m", "medium", "med"],
+    "L": ["l", "large"],
+    "XL": ["xl", "extra large", "x-large", "x large", "xlarge", "1xl"],
+    "XXL": ["xxl", "2xl", "double xl", "double extra large", "extra extra large", "xx-large",
+            "xx large", "xxlarge", "2 xl", "double x l"],
+}
+
+# Prefix words that mean a size form is still being spoken.
+SIZE_PENDING = {"extra", "double", "x", "xx"}
+
+UNITS = {
+    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+    "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13,
+    "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18,
+    "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40, "fourty": 40, "fifty": 50,
+    "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
+    # Hindi
+    "ek": 1, "do": 2, "teen": 3, "tin": 3, "chaar": 4, "char": 4, "paanch": 5, "panch": 5,
+    "chhe": 6, "chhah": 6, "che": 6, "saat": 7, "sat": 7, "aath": 8, "ath": 8,
+    "nau": 9, "das": 10, "gyarah": 11, "gyaarah": 11, "barah": 12, "baarah": 12,
+    "terah": 13, "chaudah": 14, "pandrah": 15, "solah": 16, "satrah": 17,
+    "athaarah": 18, "atharah": 18, "unnees": 19, "unnis": 19, "bees": 20, "bis": 20,
+    "pachees": 25, "pachchees": 25, "tees": 30, "chaalis": 40, "chalis": 40, "pachaas": 50,
+    "pachas": 50,
+}
+# "do" is also an English verb ("do you have"); it only counts as a number next to a multiplier.
+AMBIGUOUS_UNITS = {"do", "sat", "tin", "che", "ath", "bis", "ek"}
+MULTIPLIERS = {"hundred": 100, "sau": 100, "thousand": 1000, "hazaar": 1000, "hazar": 1000,
+               "hajaar": 1000, "k": 1000, "grand": 1000}
+# Fractional prefixes: saadhe teen hazaar = 3.5 x 1000; dedh = 1.5; dhai = 2.5; paune do = 1.75.
+FRACTION_PREFIX = {"saadhe": 0.5, "sadhe": 0.5, "saade": 0.5, "sava": 0.25, "savaa": 0.25,
+                   "paune": -0.25, "pone": -0.25}
+FRACTION_WORDS = {"dedh": 1.5, "derh": 1.5, "dhai": 2.5, "dhaai": 2.5, "adhai": 2.5}
+
+PRICE_CUES_BEFORE = ["not more than", "no more than", "not over", "less than", "lesser than",
+                     "up to", "upto", "under", "below", "within", "max", "maximum", "budget",
+                     "at most", "around", "for", "price", "cheaper than", "only", "till",
+                     "rs", "rs.", "inr", "₹", "rupees", "range", "budget is", "limit"]
+PRICE_CUES_AFTER = ["tak", "rupees", "rupee", "rs", "rs.", "inr", "ke andar", "se kam",
+                    "bucks", "max", "budget", "only", "ka budget", "/-"]
+SIZE_CUES_BEFORE = ["size", "uk", "waist", "number", "sz", "eu", "us", "fits"]
+SIZE_CUES_AFTER = ["uk", "size", "waist", "number", "no", "no."]
+
+# Words that mean the speaker is replacing what they just said.
+CORRECTION_MARKERS = ["oops", "sorry", "i mean", "i meant", "no wait", "wait", "make that",
+                      "make it", "change that", "change it", "actually", "or rather", "rather",
+                      "scratch that", "no no", "nahi", "nahin", "matlab", "my bad", "correction",
+                      "not that", "instead", "no,", "err", "i mean to say", "galti se"]
+# Words that mean another constraint is coming after the request sounded finished.
+LATE_MARKERS = ["also", "oh and", "oh, and", "one more thing", "and make sure", "make sure",
+                "aur haan", "ek aur baat", "btw", "by the way", "almost forgot", "ps", "plus",
+                "and also", "aur", "and it has to be", "it has to be", "and in", "and from"]

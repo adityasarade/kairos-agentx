@@ -1,0 +1,314 @@
+"""Incremental filter parser: the words heard so far -> a belief about each filter.
+
+Every call re-reads the whole prefix (requests are ~13 words, so this is microseconds) and returns
+one Mention per field: the value, where it was said, and whether it is still *open*, i.e. the
+speaker could be in the middle of saying it ("under two…" may become "two thousand").
+The last mention of a field wins, which is how corrections ("black, oops, grey"), "or rather"
+and late constraints resolve; a mention right after "not" is ignored.
+"""
+import re
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional
+
+from . import lexicon as L
+
+FIELDS = ("category", "colour", "size", "brand", "max_price")
+_PUNCT = ".,!?;:\"'()[]{}…"
+
+
+@dataclass
+class Token:
+    text: str            # normalised form used for matching
+    word: int            # 0-based index of the word it came from
+    comma: bool = False  # the word ended with a pause mark (",", ".", "—")
+    num: Optional[float] = None    # numeric value if the token is a digit literal
+    complete_num: bool = False     # digit literal that cannot grow ("2,000", "1.5k", "₹900")
+    currency: bool = False
+
+
+@dataclass
+class Mention:
+    field: str
+    value: object
+    start: int           # first word index
+    end: int             # last word index
+    open: bool = False   # may still change as more words arrive
+    weak: bool = False   # inferred without a cue word (e.g. a bare "9")
+
+
+@dataclass
+class Reading:
+    filters: Dict[str, Mention] = field(default_factory=dict)
+    mentions: List[Mention] = field(default_factory=list)
+    corrections: List[int] = field(default_factory=list)   # word indices of correction markers
+    late_markers: List[int] = field(default_factory=list)
+    n_words: int = 0
+    last_word: str = ""
+
+    def values(self, include_open=False):
+        return {f: m.value for f, m in self.filters.items() if include_open or not m.open}
+
+
+def _norm_word(raw, idx):
+    """One raw word -> one or two tokens."""
+    w = raw.strip()
+    comma = bool(re.search(r"[,.;:!?—–-]$", w)) and not re.search(r"\d\.$", w)
+    w = w.lower().strip(_PUNCT + "—–")
+    currency = False
+    if w.startswith("₹"):
+        currency, w = True, w[1:]
+    if w.endswith("/-"):
+        currency, w = True, w[:-2]
+    m = re.fullmatch(r"(?:rs\.?|inr)(\d[\d,]*(?:\.\d+)?k?)", w)
+    if m:
+        currency, w = True, m.group(1)
+    m = re.fullmatch(r"(\d[\d,]*(?:\.\d+)?)(k)?", w)
+    if m and w not in ("",):
+        digits = m.group(1).replace(",", "")
+        try:
+            val = float(digits)
+        except ValueError:
+            val = None
+        if val is not None:
+            complete = bool(m.group(2)) or "," in m.group(1) or currency or "." in digits
+            if m.group(2):
+                val *= 1000
+            return [Token(w, idx, comma, num=val, complete_num=complete, currency=currency)]
+    if w == "":
+        return [Token("", idx, comma)]
+    return [Token(w, idx, comma, currency=currency)]
+
+
+def tokenize(words):
+    toks = []
+    for i, raw in enumerate(words):
+        toks.extend(_norm_word(raw, i))
+    return toks
+
+
+class Parser:
+    def __init__(self, catalogue_values):
+        """catalogue_values: {'category': set, 'colour': set, 'brand': set, 'size': set}."""
+        self.sizes = {s.upper(): s for s in catalogue_values["size"] if s}
+        self.num_sizes = {s for s in catalogue_values["size"] if s.isdigit()}
+        self.brands = {b.lower(): b for b in catalogue_values["brand"]}
+        self.phrases = {}   # tuple(tokens) -> (field, value)
+        for cat, forms in L.CATEGORY_FORMS.items():
+            if cat in catalogue_values["category"]:
+                for f in forms + [cat]:
+                    self.phrases[tuple(f.split())] = ("category", cat)
+        for col, forms in L.COLOUR_FORMS.items():
+            if col in catalogue_values["colour"]:
+                for f in forms + [col]:
+                    self.phrases[tuple(f.split())] = ("colour", col)
+        for size, forms in L.LETTER_SIZE_FORMS.items():
+            if size in self.sizes:
+                for f in forms:
+                    self.phrases[tuple(f.split())] = ("size", self.sizes[size])
+        for b_low, b in self.brands.items():
+            self.phrases[tuple(b_low.split())] = ("brand", b)
+            if " " in b_low:   # "Kesar" alone already names "Kesar Loom"
+                self.phrases[(b_low.split()[0],)] = ("brand", b)
+        self.max_len = max(len(k) for k in self.phrases)
+        self.corr = [tuple(m.split()) for m in L.CORRECTION_MARKERS]
+        self.late = [tuple(m.split()) for m in L.LATE_MARKERS]
+        self.price_before = [tuple(m.split()) for m in L.PRICE_CUES_BEFORE]
+        self.price_after = [tuple(m.split()) for m in L.PRICE_CUES_AFTER]
+        self.size_before = set(L.SIZE_CUES_BEFORE)
+        self.size_after = set(L.SIZE_CUES_AFTER)
+        # Every phrase prefix that is not itself a phrase: the speaker may be mid-phrase.
+        self.prefixes = set()
+        for k in self.phrases:
+            for n in range(1, len(k)):
+                self.prefixes.add(k[:n])
+
+    # ---------------------------------------------------------------- numbers
+    def _is_numberish(self, toks, i):
+        t = toks[i].text
+        if toks[i].num is not None:
+            return True
+        if t in L.MULTIPLIERS or t in L.FRACTION_PREFIX or t in L.FRACTION_WORDS:
+            return True
+        if t in L.UNITS:
+            if t in L.AMBIGUOUS_UNITS:   # "do you have" / "ek aur baat": need a multiplier next
+                nxt = toks[i + 1].text if i + 1 < len(toks) else None
+                return nxt in L.MULTIPLIERS
+            return True
+        return False
+
+    @staticmethod
+    def _value(span):
+        """Number words -> value. Handles 'forty five hundred', 'two thousand five hundred',
+        'saadhe teen hazaar', 'dedh hazaar', '1.5k', '2 k'."""
+        total, cur, frac = 0.0, 0.0, 0.0
+        for tok in span:
+            t = tok.text
+            if tok.num is not None:
+                cur += tok.num
+            elif t in L.UNITS:
+                cur += L.UNITS[t]
+            elif t in L.FRACTION_WORDS:
+                cur += L.FRACTION_WORDS[t]
+            elif t in L.FRACTION_PREFIX:
+                frac += L.FRACTION_PREFIX[t]
+            elif t in L.MULTIPLIERS:
+                mult = L.MULTIPLIERS[t]
+                base = (cur or 1) + frac
+                frac = 0.0
+                if mult == 100:
+                    cur = base * 100
+                else:
+                    total += base * mult
+                    cur = 0.0
+        return int(round(total + cur + frac))
+
+    def _matches(self, toks, i, cues):
+        """Does a cue phrase end at token i (inclusive)?"""
+        for cue in cues:
+            n = len(cue)
+            if i - n + 1 >= 0 and tuple(t.text for t in toks[i - n + 1:i + 1]) == cue:
+                return True
+        return False
+
+    def _starts(self, toks, i, cues):
+        for cue in cues:
+            n = len(cue)
+            if tuple(t.text for t in toks[i:i + n]) == cue:
+                return True
+        return False
+
+    # ---------------------------------------------------------------- main
+    def read(self, words):
+        toks = tokenize(words)
+        n = len(toks)
+        r = Reading(n_words=len(words), last_word=words[-1] if words else "")
+        last_word = len(words) - 1
+        i = 0
+        while i < n:
+            t = toks[i]
+            if not t.text:
+                i += 1
+                continue
+            # correction / late markers (recorded, they also fall through to matching)
+            for cue in self.corr:
+                if tuple(x.text for x in toks[i:i + len(cue)]) == cue:
+                    if cue != ("no,",) and not (cue == ("no",) and self._starts(toks, i, [("no", "more")])):
+                        r.corrections.append(t.word)
+            if t.text == "no" and t.comma:
+                r.corrections.append(t.word)
+            for cue in self.late:
+                if tuple(x.text for x in toks[i:i + len(cue)]) == cue:
+                    r.late_markers.append(t.word)
+            # numbers
+            if self._is_numberish(toks, i):
+                j = i
+                while j + 1 < n and (self._is_numberish(toks, j + 1)
+                                     or (toks[j + 1].text in ("and", "a") and j + 2 < n
+                                         and self._is_numberish(toks, j + 2)
+                                         and toks[j + 2].text in L.MULTIPLIERS | {"five"} | set(L.UNITS))):
+                    if toks[j].comma and toks[j].num is not None:
+                        break
+                    j += 1
+                span = [x for x in toks[i:j + 1] if x.text not in ("and", "a")]
+                self._number(toks, i, j, span, r, last_word)
+                i = j + 1
+                continue
+            # lexicon phrases, longest first
+            hit = None
+            for k in range(min(self.max_len, n - i), 0, -1):
+                key = tuple(x.text for x in toks[i:i + k])
+                if key in self.phrases:
+                    hit = (k, self.phrases[key])
+                    break
+            if hit is None:
+                b = self._fuzzy_brand(t.text)
+                if b:
+                    hit = (1, ("brand", b))
+            if hit:
+                k, (fld, val) = hit
+                end_tok = toks[i + k - 1]
+                negated = i > 0 and toks[i - 1].text in ("not", "except", "without", "but")
+                # a phrase that ends the prefix and could still grow into a longer phrase
+                key = tuple(x.text for x in toks[i:i + k])
+                growing = end_tok.word == last_word and key in self.prefixes
+                if fld == "size" and key in (("s",), ("m",), ("l",)) and end_tok.word == last_word:
+                    growing = True   # a lone letter could be the start of something else
+                if not negated:
+                    m = Mention(fld, val, t.word, end_tok.word, open=growing and fld == "category"
+                                and self._category_may_change(key))
+                    self._set(r, m)
+                i += k
+                continue
+            # pending multi-word size ("extra" / "double") or category prefix ("track", "wrist")
+            if t.word == last_word and (t.text in L.SIZE_PENDING or (t.text,) in self.prefixes):
+                pass
+            i += 1
+        return r
+
+    def _category_may_change(self, key):
+        # "running" -> "running shoes" (same); "hooded" -> "hooded sweatshirt" (same); any
+        # longer phrase starting with key that maps to a *different* value makes this open.
+        val = self.phrases.get(key)
+        for k, v in self.phrases.items():
+            if len(k) > len(key) and k[:len(key)] == key and v != val:
+                return True
+        return False
+
+    def _fuzzy_brand(self, w):
+        if len(w) < 5 or not w.isalpha():
+            return None
+        for b_low, b in self.brands.items():
+            first = b_low.split()[0]
+            if abs(len(first) - len(w)) <= 1 and _edit1(first, w):
+                return b
+        return None
+
+    def _set(self, r, m):
+        r.mentions.append(m)
+        r.filters[m.field] = m
+
+    def _number(self, toks, i, j, span, r, last_word):
+        value = self._value(span)
+        has_mult = any(x.text in L.MULTIPLIERS for x in span)
+        ends_prefix = toks[j].word == last_word
+        complete_literal = len(span) == 1 and span[0].complete_num
+        size_cue = (i > 0 and toks[i - 1].text in self.size_before) or \
+                   (j + 1 < len(toks) and toks[j + 1].text in self.size_after)
+        price_cue = (i > 0 and (self._matches(toks, i - 1, self.price_before) or toks[i].currency)) or \
+                    (j + 1 < len(toks) and self._starts(toks, j + 1, self.price_after)) or \
+                    any(x.currency for x in span)
+        # A size cue right before wins ("size 9", "UK 10"), unless the number is obviously a price.
+        if size_cue and not has_mult and value < 100 and str(value) in self.num_sizes:
+            self._set(r, Mention("size", str(value), toks[i].word, toks[j].word,
+                                 open=ends_prefix and not toks[j].comma and value < 10))
+            return
+        if has_mult or value >= 100 or price_cue:
+            if value < 100:      # "under two" — the rest of the number has not arrived yet
+                if ends_prefix:
+                    self._set(r, Mention("max_price", value, toks[i].word, toks[j].word, open=True))
+                return
+            open_ = ends_prefix and not complete_literal and not toks[j].comma
+            self._set(r, Mention("max_price", value, toks[i].word, toks[j].word, open=open_))
+            return
+        if str(value) in self.num_sizes:     # a bare "9" after "running shoes"
+            self._set(r, Mention("size", str(value), toks[i].word, toks[j].word,
+                                 open=ends_prefix, weak=True))
+
+
+def _edit1(a, b):
+    """True if a and b are within one edit (insert, delete, substitute, adjacent swap)."""
+    if a == b:
+        return True
+    if abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        diff = [k for k in range(len(a)) if a[k] != b[k]]
+        if len(diff) == 1:
+            return True
+        return len(diff) == 2 and diff[1] == diff[0] + 1 and a[diff[0]] == b[diff[1]] and a[diff[1]] == b[diff[0]]
+    if len(a) > len(b):
+        a, b = b, a
+    for k in range(len(b)):
+        if b[:k] + b[k + 1:] == a:
+            return True
+    return False

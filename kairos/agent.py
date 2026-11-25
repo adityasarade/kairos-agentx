@@ -15,6 +15,7 @@ from pathlib import Path
 
 from .parser import FIELDS, Parser
 from .policy import CommitGate, features
+from .rezolve import Rezolve
 
 KIT = Path(__file__).resolve().parent.parent / "starter_kit"
 if str(KIT) not in sys.path:
@@ -57,8 +58,13 @@ def matches(product, f):
 
 
 class Agent:
-    def __init__(self, tools, gate=None):
+    def __init__(self, tools, gate=None, max_searches=None, rezolve=None):
         self.tools = tools
+        # Tunable cap on searches per request (stretch goal): the first is free, every extra one
+        # costs 0.02. None = no cap. Also settable with KAIROS_MAX_SEARCHES.
+        env_cap = os.environ.get("KAIROS_MAX_SEARCHES")
+        self.max_searches = max_searches if max_searches is not None else (int(env_cap) if env_cap else None)
+        self.rezolve = rezolve if rezolve is not None else Rezolve()
         catalogue = load_catalogue()
         self.model = AmbiguityModel(catalogue)
         self.parser = Parser(self.model.values)
@@ -73,6 +79,7 @@ class Agent:
         self.cache = {}              # filters -> search hits (never search the same thing twice)
         self.history = []            # (word index, filters) for features
         self.events = []             # for the demo UI
+        self.n_search = 0
 
     def observe(self, word):
         self.words.append(word)
@@ -103,6 +110,13 @@ class Agent:
         if self.committed is not None and matches(self.committed, final):
             return self.committed["product_id"]
         query = " ".join(self.words)
+        # Meaning layer: the lexicon could not name the category -> ask Rezolve semantic search.
+        if "category" not in final and self.rezolve.enabled and self._budget_left():
+            hits = self.rezolve.search(query, final, limit=3)
+            self.tools.record_search()
+            self.n_search += 1
+            if hits:
+                return hits[0]["product_id"]
         # Relax filters from least to most reliable until something matches.
         for drop in ((), ("max_price",), ("size",), ("brand",), ("max_price", "size"), ("colour",),
                      ("max_price", "size", "brand")):
@@ -116,8 +130,14 @@ class Agent:
         return self.committed["product_id"] if self.committed else None
 
     # ------------------------------------------------------------------ helpers
+    def _budget_left(self):
+        return self.max_searches is None or self.n_search < self.max_searches
+
     def _search(self, f, query="", k=2):
         key = (tuple(sorted((a, str(b)) for a, b in f.items())), query if not f else "", k)
         if key not in self.cache:
+            if not self._budget_left():
+                return []
+            self.n_search += 1
             self.cache[key] = self.tools.search(query=query, filters=dict(f), k=k)
         return self.cache[key]

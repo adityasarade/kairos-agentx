@@ -18,7 +18,7 @@ Results on held-out sets with wording *not* in dev are under [Evaluation](#evalu
 ```bash
 python starter_kit/evaluate.py --agent agent.py                 # score on dev.jsonl, with the baseline
 python starter_kit/evaluate.py --agent agent.py --log outputs/dev_results.jsonl
-python demo/server.py                                           # live demo at http://localhost:8765
+python demo/server.py                                           # live demo at http://localhost:8777
 ```
 
 Python 3.9+, standard library only, nothing to install. The starter kit in `starter_kit/` is vendored unmodified.

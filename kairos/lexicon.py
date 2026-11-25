@@ -10,7 +10,7 @@ CATEGORY_FORMS = {
                       "jogging shoes", "jogging shoe", "jogging", "sports shoes", "sport shoes",
                       "sports shoe", "trainers", "trainer", "running sneakers", "run shoes"],
     "sneakers": ["sneakers", "sneaker", "casual shoes", "casual shoe", "casual sneakers",
-                 "kicks", "sneekers", "snickers", "canvas shoes", "everyday shoes", "street shoes"],
+                 "kicks", "casual trainers", "casual trainer", "everyday sneakers", "lifestyle shoes", "sneekers", "snickers", "canvas shoes", "everyday shoes", "street shoes"],
     "sandals": ["sandals", "sandal", "slides", "slide", "floaters", "floater", "flip flops",
                 "flip-flops", "flipflops", "chappals", "chappal", "slippers", "slipper", "sliders"],
     "t-shirts": ["t-shirts", "t-shirt", "t shirts", "t shirt", "tshirts", "tshirt", "tees",
@@ -29,7 +29,7 @@ CATEGORY_FORMS = {
     "caps": ["caps", "cap", "baseball cap", "baseball caps", "hat", "topi"],
     "headphones": ["headphones", "headphone", "headset", "headsets", "earphones", "earphone",
                    "over ear headphones", "over-ear headphones"],
-    "watches": ["watches", "watch", "wrist watch", "wristwatch", "wrist-watch", "ghadi"],
+    "watches": ["watches", "watch", "wrist watch", "wristwatch", "wrist-watch", "ghadi", "timepiece", "wrist timepiece", "analog watch", "analogue watch"],
     "wallets": ["wallets", "wallet", "purse", "billfold", "money purse"],
 }
 
@@ -103,7 +103,9 @@ SIZE_CUES_AFTER = ["uk", "size", "waist", "number", "no", "no."]
 CORRECTION_MARKERS = ["oops", "sorry", "i mean", "i meant", "no wait", "wait", "make that",
                       "make it", "change that", "change it", "actually", "or rather", "rather",
                       "scratch that", "no no", "nahi", "nahin", "matlab", "my bad", "correction",
-                      "not that", "instead", "no,", "err", "i mean to say", "galti se"]
+                      "not that", "instead", "no,", "err", "i mean to say", "galti se", "revising", "revise", "scratch", "hang on", "one sec", "hold on",
+                      "update", "on second thought", "second thoughts", "let me correct", "rather make it",
+                      "change", "switch", "swap", "badal", "badlo", "nope"]
 # Words that mean another constraint is coming after the request sounded finished.
 LATE_MARKERS = ["also", "oh and", "oh, and", "one more thing", "and make sure", "make sure",
                 "aur haan", "ek aur baat", "btw", "by the way", "almost forgot", "ps", "plus",

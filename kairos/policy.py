@@ -25,7 +25,8 @@ HANG_WORDS = _CUE_WORDS | {"i", "no", "make", "change", "or", "not", "wait", "so
 # Words that usually open a correction: "I | mean", "no | no,", "make | that", "wait,".
 CORR_PREFIX = {"i", "no", "make", "change", "wait", "sorry", "actually", "oops", "or", "nahi",
                "nahin", "matlab", "scratch", "rather", "err", "correction", "instead", "not",
-               "galti", "my", "hmm", "um", "uh"}
+               "galti", "my", "hmm", "um", "uh", "revising", "revise", "hang", "hold",
+               "one", "update", "on", "switch", "swap", "nope", "correction:", "badal"}
 
 GATE_PATH = Path(__file__).resolve().parent / "gate.json"
 

@@ -206,7 +206,7 @@ class Parser:
                                      or (toks[j + 1].text in ("and", "a") and j + 2 < n
                                          and self._is_numberish(toks, j + 2)
                                          and toks[j + 2].text in L.MULTIPLIERS | {"five"} | set(L.UNITS))):
-                    if toks[j].comma and toks[j].num is not None:
+                    if toks[j].comma:     # "UK nine. One last detail" is not 'nine one'
                         break
                     j += 1
                 span = [x for x in toks[i:j + 1] if x.text not in ("and", "a")]

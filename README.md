@@ -1,0 +1,116 @@
+# Kairos — knowing *when* to show the product
+
+**AgentX: The Agentic Commerce Challenge · Challenge 1, Anticipatory Commerce** (Rezolve AI × Techfest IIT Bombay 2026–27)
+
+A good salesperson is already walking to the shelf halfway through *"black running shoes, size nine, under two thousand…"*.
+Kairos does the same with a request that arrives one word at a time. It reads the shopper's filters from the words so far
+and tracks how many catalogue items are still possible. It commits to a product as soon as being wrong costs less than
+waiting, and never while a correction is still being spoken.
+
+| `dev.jsonl` (300) | Accuracy | Wrong commits | Earliness (of best possible) | Searches / request | Latency / word | **Score** |
+|---|---|---|---|---|---|---|
+| Baseline (kit) | 0.527 | 0 | 0.0% (16.3%) | 1.53 | <0.01 ms | **20.0** |
+| **Kairos** | **1.000** | 9 | **14.3%** (16.3%) | **1.03** | 0.16 ms (p95 0.39) | **45.5** |
+
+The best possible score on dev is about 49.8 (every answer right, every commit at the oracle word). Kairos gets 91% of it.
+Results on held-out sets with wording *not* in dev are under [Evaluation](#evaluation).
+
+```bash
+python starter_kit/evaluate.py --agent agent.py                 # score on dev.jsonl, with the baseline
+python starter_kit/evaluate.py --agent agent.py --log outputs/dev_results.jsonl
+python demo/server.py                                           # live demo at http://localhost:8765
+```
+
+Python 3.9+, standard library only, nothing to install. The starter kit in `starter_kit/` is vendored unmodified.
+
+## How it works
+
+```
+word ──► Parser ──► Reading ──► AmbiguityModel ──► CommitGate ──► search (counted) ──► commit
+          │  filters + open/closed      │ how many items          │ P(wrong) vs
+          │  corrections, late markers  │ still possible?         │ expected gain
+          ▼                                                       ▼
+        finish(): check the commit against the full request; search again only if it no longer fits;
+                  Rezolve semantic search when the lexicon cannot name the category
+```
+
+1. **Incremental parser** (`kairos/parser.py`, `kairos/lexicon.py`). Every word, it re-reads the whole prefix (~13 words,
+   microseconds). It handles English and Hinglish forms for categories ("floaters", "joggers", "casual trainers"), colours
+   ("navy blue", "kaala", "gulabi") and sizes ("double XL", "das number", "32 waist"). Prices can be spelled as
+   "forty five hundred", "1.1k", "₹2,000/-", "saadhe teen hazaar" or "paune do hazaar". For each filter the last mention
+   wins, which resolves corrections ("black, oops, grey"), "Northweft, or rather Tanaro" and late constraints, while
+   negation ("not white") is ignored. A value the shopper may still be saying is marked **open**: "under two…" becomes
+   "two thousand", and "extra…" may become "extra large". Brand typos are caught by a one-edit fuzzy match.
+2. **Ambiguity model** (`AmbiguityModel` in `kairos/agent.py`). Built from `catalogue.csv` at start-up, it holds only
+   attribute tuples `(category, colour, size, brand, price)` and **no product IDs**. It answers one question: how many
+   items could the closed filters still mean? The product itself always comes from a counted `tools.search()`, so the
+   catalogue is treated as a remote store, as the rules ask.
+3. **Commit gate** (`kairos/policy.py`, fitted by `tools/fit_gate.py`). A late constraint can only narrow a unique match
+   back to the same product, so it can never make a commit wrong. Only corrections and half-spoken values can. The gate
+   reads a few discrete features of the prefix:
+   - words since the filters last changed
+   - whether the last word *was* a value
+   - whether a correction has already been heard
+   - open values
+   - whether the prefix ends on a word that tends to start a correction ("I | mean", "make | that") or on a cue awaiting its value ("within | Rs. 1500")
+
+   Its calibrated table (Beta-smoothed counts) gives P(wrong). Kairos commits only when
+   **P(wrong) < λ × expected remaining share of the request**, which is the score's own trade-off: +0.6 × earliness
+   against −1 per wrong commit. Remaining length is learned per number of filters mentioned. **Structural rule:** no
+   commit while a correction marker has been heard but its replacement value has not ("…size M. no, ‖ change that to XL").
+4. **Finish = check against the full request.** If the committed product still satisfies the final filters, Kairos keeps
+   it with no extra search. Otherwise it searches with the final filters and relaxes them least-reliable-first.
+   About 1.03 searches per request in total.
+5. **Rezolve Labs** (`kairos/rezolve.py`). The catalogue lives in Rezolve **managed knowledge retrieval**
+   (`python -m kairos.rezolve setup` uploads `catalogue.csv` as-is). **Semantic product search** is the meaning layer for
+   wording the lexicon has never seen: when the final reading cannot name a category, the request text plus every
+   filter Kairos is sure of goes to Rezolve. Each call is counted with `tools.record_search()`. Without `REZOLVE_API_KEY`
+   and `REZOLVE_KB_ID` the agent runs fully offline and unchanged.
+
+Stretch goals:
+- **Hinglish code-mixed requests**: dev `code_mixed` scores 51.0.
+- **Voice demo**: browser speech-to-text (`en-IN`) in `demo/`.
+- **Tunable search cap**: `KAIROS_MAX_SEARCHES=1`, or `Agent(tools, max_searches=1)`.
+
+## Evaluation
+
+Dev is not the test set. Submissions are scored on ~300 hidden requests "with some wording you will not find in
+dev.jsonl". So we built our own hidden-like sets with an independent generator (`tools/gen_synthetic.py`) that never
+sees the agent's code:
+- **Pool A**: dev-like wording.
+- **Pool B**: deliberately *disjoint* wording, such as "trainers for running", "open-toe sandals", "wrist timepiece",
+  "Revising that:", "capped at 5600 rs" and "Zara dekhna … mil sakta hai?".
+
+The gate is fitted on dev + Pool A only.
+
+| Set | n | Baseline | **Kairos** | Accuracy | Wrong commits | Earliness (best possible) | Searches |
+|---|---|---|---|---|---|---|---|
+| dev (kit) | 300 | 20.0 | **45.5** | 1.000 | 9 | 14.3% (16.3%) | 1.03 |
+| synthetic A (dev-like wording) | 600 | 22.4 | **44.7** | 0.998 | 25 | 15.1% (16.9%) | 1.04 |
+| synthetic B (unseen wording) | 600 | 11.1 | **42.1** | 0.998 | 21 | 9.6% (9.4%) | 1.03 |
+| synthetic mixed | 300 | 17.7 | **44.8** | 1.000 | 7 | 12.0% (13.0%) | 1.02 |
+
+Kairos can beat "best possible" because the oracle waits for whole phrases ("size 6 UK"), while Kairos commits as soon as
+the closed filters pin a single item. Honest caveats:
+- The lexicon was written while reading dev, so dev accuracy is optimistic.
+- Pool B exposed gaps ("casual trainers", "timepiece", "Revising that:") that we then fixed. Pool B is a *development*
+  set for unseen wording, not a clean test set.
+
+Cross-fitted gate on dev halves (fit on one half, score the other): 44.3 and 46.0.
+
+Reproduce: `python tools/fit_gate.py --train starter_kit/dev.jsonl data/synthetic/synth_A.jsonl --eval data/synthetic/synth_B.jsonl --save`.
+
+## Repository
+
+| Path | What |
+|---|---|
+| `agent.py` | entry point for `evaluate.py` (`class Agent`) |
+| `kairos/parser.py`, `kairos/lexicon.py` | incremental filter parser and vocabulary |
+| `kairos/agent.py` | agent loop, ambiguity model, finish logic |
+| `kairos/policy.py`, `kairos/gate.json` | commit gate features and fitted risk table |
+| `kairos/rezolve.py` | Rezolve Labs knowledge base + semantic search client |
+| `tools/fit_gate.py` | fits the gate, picks λ, reports held-out sets |
+| `tools/gen_synthetic.py`, `data/synthetic/` | independent hidden-like request generator and sets |
+| `outputs/` | `--log` runs on dev and the synthetic sets |
+| `demo/` | live word-by-word demo with voice input |
+| `docs/ARCHITECTURE.md` | one-page architecture note |

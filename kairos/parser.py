@@ -79,11 +79,36 @@ def _norm_word(raw, idx):
     return [Token(w, idx, comma, currency=currency)]
 
 
+_SUFFIXES = ("coloured", "colored", "colour", "color", "sized", "shade", "toned", "tone")
+
+
+def _split_hyphen(raw):
+    """'Grey-coloured' -> ['Grey', 'coloured'], 'UK-9' -> ['UK', '9']; keeps 't-shirt', 'flip-flops'."""
+    core = raw.strip(_PUNCT)
+    if "-" not in core or re.fullmatch(r"[\d,.]+/-", core) or core.endswith("/-"):
+        return [raw]
+    low = core.lower()
+    if low in _KEEP_HYPHEN:
+        return [raw]
+    parts = [x for x in core.split("-") if x]
+    if len(parts) < 2:
+        return [raw]
+    tail = raw[len(raw.rstrip(_PUNCT)):]   # keep trailing punctuation on the last part
+    return parts[:-1] + [parts[-1] + tail]
+
+
+_KEEP_HYPHEN = {"t-shirt", "t-shirts", "flip-flops", "flip-flop", "tee-shirt", "off-white", "x-large",
+                "xx-large", "x-small", "button-down", "one-piece", "over-ear", "wrist-watch", "navy-blue",
+                "olive-green"}
+
+
 def tokenize(words):
     toks = []
     for i, raw in enumerate(words):
-        toks.extend(_norm_word(raw, i))
-    return toks
+        for piece in _split_hyphen(raw):
+            toks.extend(_norm_word(piece, i))
+    # "Grey-coloured", "M sized", "in a grey shade": the suffix word carries no value
+    return [t for t in toks if t.text not in _SUFFIXES]
 
 
 class Parser:
@@ -273,6 +298,7 @@ class Parser:
         ends_prefix = toks[j].word == last_word
         complete_literal = len(span) == 1 and span[0].complete_num
         size_cue = (i > 0 and toks[i - 1].text in self.size_before) or \
+                   (i > 1 and toks[i - 1].text in ("is", "of", "a", "an") and toks[i - 2].text in self.size_before) or \
                    (j + 1 < len(toks) and toks[j + 1].text in self.size_after)
         price_cue = (i > 0 and (self._matches(toks, i - 1, self.price_before) or toks[i].currency)) or \
                     (j + 1 < len(toks) and self._starts(toks, j + 1, self.price_after)) or \

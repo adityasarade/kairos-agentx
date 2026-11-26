@@ -18,12 +18,12 @@ CATEGORY_FORMS = {
     "shirts": ["shirts", "shirt", "formal shirt", "casual shirt", "button down", "button-down"],
     "jeans": ["jeans", "jean", "denims", "denim", "denim jeans", "pair of jeans"],
     "dresses": ["dresses", "dress", "frock", "frocks", "gown", "one piece", "one-piece"],
-    "kurtas": ["kurtas", "kurta", "kurti", "kurtis"],
+    "kurtas": ["kurtas", "kurta", "kurti", "kurtis", "kurtha", "kurthas", "kurta top"],
     "hoodies": ["hoodies", "hoodie", "hoody", "hooded sweatshirt", "hooded sweatshirts",
-                "sweatshirt", "sweatshirts", "hodie", "hooded", "sweat shirt"],
+                "sweatshirt", "sweatshirts", "hodie", "hooded", "sweat shirt", "hooded sweat top", "sweat top", "hoodie top"],
     "jackets": ["jackets", "jacket", "windcheater", "bomber", "bomber jacket", "jaket", "coat"],
     "track pants": ["track pants", "track pant", "trackpants", "trackpant", "joggers", "jogger",
-                    "jogger pants", "lowers", "trackies", "track bottoms", "sweatpants"],
+                    "jogger pants", "lowers", "trackies", "tracksuit bottoms", "tracksuit bottom", "tracksuit trousers", "tracksuit pants", "track trousers", "track bottoms", "sweatpants"],
     "backpacks": ["backpacks", "backpack", "back pack", "bag pack", "bagpack", "rucksack",
                   "rucksacks", "school bag", "college bag", "laptop bag", "bag", "bags"],
     "caps": ["caps", "cap", "baseball cap", "baseball caps", "hat", "topi"],
@@ -35,21 +35,21 @@ CATEGORY_FORMS = {
 
 COLOUR_FORMS = {
     "beige": ["beige", "cream", "off white", "off-white"],
-    "black": ["black", "kaala", "kala", "kaali", "kali", "jet black"],
-    "blue": ["blue", "neela", "nila", "neeli", "nili", "light blue", "sky blue", "aasmani"],
-    "brown": ["brown", "bhura", "bhoora", "bhuri", "chocolate", "coffee"],
+    "black": ["black", "kaala", "kala", "kaali", "kali", "kaale", "kale", "jet black"],
+    "blue": ["blue", "neela", "nila", "neeli", "nili", "neele", "nile", "light blue", "sky blue", "aasmani"],
+    "brown": ["brown", "bhura", "bhoora", "bhuri", "bhure", "chocolate", "coffee"],
     "gold": ["gold", "golden", "sunehra", "sunehri"],
-    "green": ["green", "hara", "hari"],
+    "green": ["green", "hara", "hari", "hare", "hare rang"],
     "grey": ["grey", "gray", "charcoal"],
     "maroon": ["maroon", "burgundy", "wine", "wine red"],
     "navy": ["navy", "navy blue", "dark blue", "navy-blue"],
     "olive": ["olive", "olive green", "olive-green", "army green"],
-    "pink": ["pink", "gulabi"],
-    "red": ["red", "laal", "lal"],
+    "pink": ["pink", "gulabi", "gulaabi"],
+    "red": ["red", "laal", "lal", "laal rang"],
     "silver": ["silver", "chandi", "chaandi"],
     "tan": ["tan", "camel"],
-    "white": ["white", "safed", "safaid", "sufaid", "shwet"],
-    "yellow": ["yellow", "peela", "pila", "peeli", "pili"],
+    "white": ["white", "safed", "safaid", "sufaid", "shwet", "safed rang"],
+    "yellow": ["yellow", "peela", "pila", "peeli", "pili", "peele"],
 }
 
 # Letter sizes, by surface form. Number sizes are handled by the parser with cue words.
@@ -82,7 +82,7 @@ UNITS = {
     "pachas": 50,
 }
 # "do" is also an English verb ("do you have"); it only counts as a number next to a multiplier.
-AMBIGUOUS_UNITS = {"do", "sat", "tin", "che", "ath", "bis", "ek"}
+AMBIGUOUS_UNITS = {"do", "sat", "tin", "che", "ath", "bis", "ek", "tees", "bees"}
 MULTIPLIERS = {"hundred": 100, "sau": 100, "thousand": 1000, "hazaar": 1000, "hazar": 1000,
                "hajaar": 1000, "k": 1000, "grand": 1000}
 # Fractional prefixes: saadhe teen hazaar = 3.5 x 1000; dedh = 1.5; dhai = 2.5; paune do = 1.75.

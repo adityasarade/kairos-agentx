@@ -1,17 +1,36 @@
 # Anticipatory Commerce synthetic sets
 
-These sets sample the starter catalogue using dev's category frequencies and joint tag and filter-omission rates. Every request has exactly one match in the starter search. Budgets use round rupee amounts that cover the target and stay below the next matching row's price. All three files have distinct request texts, including when compared with dev.
+These sets sample the starter catalogue using dev's category frequencies and joint tag and filter-omission rates. Every request has exactly one match in the starter search. Budgets use round rupee amounts that cover the target and stay below the next matching row's price. All synthetic files have distinct request texts, including when compared with dev.
 
 | File | Seed | Wording | Requests | Mean words | Correction | Late constraint | Code-mixed | Plain |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | dev.jsonl | — | Starter dev | 300 | 13.29 | 55 | 50 | 25 | 177 |
 | [synth_A.jsonl](synth_A.jsonl) | 1 | A | 600 | 13.34 | 110 | 100 | 50 | 354 |
 | [synth_B.jsonl](synth_B.jsonl) | 2 | B | 600 | 13.65 | 110 | 100 | 50 | 354 |
+| [synth_C.jsonl](synth_C.jsonl) | 4 | C | 600 | 17.97 | 110 | 100 | 50 | 354 |
 | [synth_mixed.jsonl](synth_mixed.jsonl) | 3 | 150 A and 150 B | 300 | 13.50 | 55 | 50 | 25 | 177 |
 
 Each synthetic set has **18.3% corrections, 16.7% late constraints, 8.3% code-mixed requests, and 59.0% plain requests**. Code-mixed tags can overlap the other tags. Brand, size, and budget are omitted in 11.3%, 12.7%, and 21.3% of requests respectively.
 
 Pool A uses dev-style wording such as “can you find me,” “floaters,” “navy blue,” “size nine,” and “make that.” Pool B uses fresh phrases such as “any stock of,” “running trainers,” “UK nine,” “upto 2k,” “dedh hazaar,” and “almost forgot.” It also uses price-first and brand-last requests, distinct Hinglish frames, and occasional “sneekers” and “hodie” typos. The novelty check found 95 distinctive B phrases absent from dev after case and punctuation normalization. Some proposed examples already occur in dev, including “joggers,” “matlab,” and “dhai hazaar,” so those are reserved for A.
+
+## Pool C
+
+Pool C mixes short catalogue queries with conversational Indian English and Hinglish. “Shoes for running” and “sneakers for casual wear” keep the two footwear categories distinct. Occasional typos, lowercase, and missing punctuation reflect casual typing.
+
+- “Pls help me find green-coloured casual-wear sneakers, UK-7 fitting ₹6.5k max, make: Pacevo”
+- “zara options dikhana pair of denim jeans to fit a 34 waist, navy for the colour, urbanyx ka hi hona chahiye, do hazaar ke andar”
+- “Black-coloured frock, label size: XS, within a 2.7k budget, Loomsy is the brand. Not black — pink”
+- “Blue-coloured shoes for running, make: Kudova, UK-9 fitting. Forgot to mention, not above 2250”
+
+**Novelty** — All **474 of 474** distinct phrases emitted in the 600 requests were absent from `dev.jsonl`, `synth_A.jsonl`, and `synth_B.jsonl`. The check matches contiguous whole tokens after folding case and removing punctuation, including digit-grouping commas. It counts rendered phrases with their actual catalogue values.
+
+**Starter baseline** — Score **27.7** with accuracy **0.693**, **1.00** searches per request, and **9.6%** best possible earliness.
+
+```sh
+python tools/gen_synthetic.py --n 600 --seed 4 --pool C --out data/synthetic/synth_C.jsonl
+python starter_kit/evaluate.py --data data/synthetic/synth_C.jsonl
+```
 
 ## Earliest word
 

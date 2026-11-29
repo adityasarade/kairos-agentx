@@ -5,14 +5,15 @@ import json
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Lock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "starter_kit"))
 from evaluate import Tools  # noqa: E402
-from kairos.agent import Agent  # noqa: E402
+from kairos.agent import Agent, matches  # noqa: E402
+from search import load_catalogue, search  # noqa: E402
 
-CATALOGUE_SIZE = 1074
 BASELINE = 20.0
 SAMPLE_IDS = [  # (dev id, label)
     ("dev-0002", "Plain"),
@@ -44,14 +45,19 @@ DEV = load_dev()
 BY_TEXT = {" ".join(d["text"].split()): d for d in DEV.values()}
 TOOLS = Tools()
 AGENT = Agent(TOOLS)  # catalogue + gate loaded once; start() resets per-request state
-LINE = {"v": None}
+CATALOGUE = {p["product_id"]: p for p in load_catalogue()}
+RUN_LOCK = Lock()
+GATE_CHECK = {}
 _orig_should_commit = AGENT.gate.should_commit
 
 
 def _spy(f, p_wrong):
     """Record the commit line (threshold x expected remaining share) the gate compares P(wrong) against."""
-    LINE["v"] = AGENT.gate.threshold * AGENT.gate.remaining_share(f)
-    return _orig_should_commit(f, p_wrong)
+    line = AGENT.gate.threshold * AGENT.gate.remaining_share(f)
+    passed = _orig_should_commit(f, p_wrong)
+    GATE_CHECK.update(commit_line=round(line, 4), gate_risk=p_wrong, gate_line=line,
+                      gate_passed=passed)
+    return passed
 
 
 AGENT.gate.should_commit = _spy
@@ -66,16 +72,22 @@ def true_count(f):
                and (brand is None or r[3] == brand) and (mp is None or r[4] <= mp))
 
 
-def run_text(text):
+def run_text(text, partial=False):
+    # ThreadingHTTPServer may receive a replay and interim transcript at the same time.
+    with RUN_LOCK:
+        return _run_text(text, partial)
+
+
+def _run_text(text, partial):
     words = text.split()
     if not words:
         return {"error": "empty request"}
     TOOLS.searches = 0
     AGENT.start("demo")
-    events, prev_shown = [], {}
+    events, prev_shown, previews = [], {}, {}
     first_commit = None
     for i, w in enumerate(words, 1):
-        LINE["v"] = None
+        GATE_CHECK.clear()
         AGENT.observe(w)
         ev = dict(AGENT.events[-1])
         reading = AGENT.parser.read(words[:i])
@@ -83,9 +95,17 @@ def run_text(text):
         shown = {k: m.value for k, m in reading.filters.items()}
         changes = [{"field": k, "old": prev_shown[k], "new": v}
                    for k, v in shown.items() if k in prev_shown and prev_shown[k] != v]
-        ev["commit_line"] = round(LINE["v"], 4) if LINE["v"] is not None else None
+        ev["commit_line"] = None
+        ev.update(GATE_CHECK)
         ev["candidates_capped"] = ev["candidates"]  # agent's own count stops at 10
-        ev["candidates"] = true_count(ev["filters"])
+        filters = ev["filters"]
+        key = tuple(sorted(filters.items()))
+        if key not in previews:
+            # A display-only catalogue preview. Agent searches still go through Tools.
+            previews[key] = (true_count(filters), search(filters=filters, k=6))
+        ev["candidates"], ev["products"] = previews[key]
+        ev["searches"] = TOOLS.searches
+        ev["commit_matches"] = AGENT.committed is not None and matches(AGENT.committed, filters)
         ev["open_filters"] = open_f
         ev["shown_filters"] = shown
         ev["changes"] = changes
@@ -95,9 +115,8 @@ def run_text(text):
         events.append(ev)
         if ev["action"] == "commit" and first_commit is None:
             first_commit = ev
-    final_id = AGENT.finish()
-    cat = {p["product_id"]: p for p in _catalogue()}
-    final = cat.get(final_id)
+    final_id = None if partial else AGENT.finish()
+    final = CATALOGUE.get(final_id)
     n = len(words)
     committed = AGENT.committed
     early = None
@@ -107,6 +126,7 @@ def run_text(text):
         early = n - t
     res = {
         "text": text, "n": n, "events": events, "final": final, "final_id": final_id,
+        "partial": partial,
         "searches": TOOLS.searches, "catalogue_size": len(AGENT.model.rows),
         "commit_t": first_commit["t"] if first_commit else None,
         "words_early": early or 0,
@@ -114,22 +134,11 @@ def run_text(text):
         "gold": None,
     }
     d = BY_TEXT.get(" ".join(text.split()))
-    if d:
-        g = cat.get(d["target"])
+    if d and not partial:
+        g = CATALOGUE.get(d["target"])
         res["gold"] = {"id": d["id"], "target": d["target"], "product": g,
                        "correct": final_id == d["target"], "tags": d.get("tags", [])}
     return res
-
-
-_CAT = None
-
-
-def _catalogue():
-    global _CAT
-    if _CAT is None:
-        from search import load_catalogue
-        _CAT = load_catalogue()
-    return _CAT
 
 
 def samples():
@@ -164,8 +173,11 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype + "; charset=utf-8")
         self.send_header("Content-Length", str(len(b)))
         self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(b)
+        try:
+            self.end_headers()
+            self.wfile.write(b)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # Replay or speech input can supersede an in-flight request.
 
     def do_GET(self):
         path = self.path.split("?")[0]
@@ -183,10 +195,13 @@ class H(BaseHTTPRequestHandler):
             return self._send(404, {"error": "not found"})
         try:
             n = int(self.headers.get("Content-Length") or 0)
-            text = json.loads(self.rfile.read(n) or b"{}").get("text", "")
-            self._send(200, run_text(str(text)))
+            body = json.loads(self.rfile.read(n) or b"{}")
+            result = run_text(str(body.get("text", "")), partial=body.get("partial") is True)
+        except (ValueError, AttributeError) as e:
+            return self._send(400, {"error": str(e)})
         except Exception as e:  # keep the demo alive
-            self._send(500, {"error": str(e)})
+            return self._send(500, {"error": str(e)})
+        self._send(200, result)
 
     def log_message(self, *a):
         pass

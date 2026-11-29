@@ -93,6 +93,24 @@ CATEGORIES_C = {
 }
 TYPOS_C = {"sneakers": "sneakrs", "t-shirts": "t-shrt", "shirts": "shrit",
            "jackets": "jaket", "backpacks": "backpak", "headphones": "headphnes"}
+CATEGORIES_D = {
+    "running shoes": ("run-training shoes", "trainers for my runs"),
+    "sneakers": ("streetwear trainers", "daily-wear kicks"),
+    "sandals": ("summer sandals", "sandals with open toes"),
+    "t-shirts": ("jersey tee", "tee for daily wear"),
+    "shirts": ("button-through shirt", "woven button shirt"),
+    "jeans": ("denim pants", "jean trousers"),
+    "dresses": ("single-piece dress", "dress in a one-piece cut"),
+    "kurtas": ("kurta-style top", "desi kurta"),
+    "hoodies": ("hooded jumper", "sweatshirt with the hood"),
+    "jackets": ("layering jacket", "jacket for layering"),
+    "track pants": ("training joggers", "sports tracks"),
+    "backpacks": ("day rucksack", "bag to carry on my back"),
+    "caps": ("sun cap", "cap with a peak"),
+    "headphones": ("full-size headphones", "headphones that go over the head"),
+    "watches": ("wrist timekeeper", "watch to wear on my wrist"),
+    "wallets": ("pocket wallet", "money wallet"),
+}
 COLOURS_A = {
     "grey": ("gray",),
     "navy": ("navy blue",),
@@ -107,6 +125,17 @@ HINDI_COLOURS_C = {
     "black": "kaale", "white": "safed", "blue": "neele", "green": "hare", "grey": "grey",
     "red": "laal", "yellow": "peele", "pink": "gulabi", "brown": "bhoore",
 }
+COLOURS_D = {
+    "beige": "sandy beige", "black": "jet black", "blue": "true blue", "brown": "earth brown",
+    "gold": "gold tone", "green": "leaf green", "grey": "ash grey", "maroon": "wine maroon",
+    "navy": "midnight navy", "olive": "dark olive", "pink": "rose pink", "red": "bright red",
+    "silver": "silver tone", "tan": "light tan", "white": "snow white", "yellow": "sun yellow",
+}
+HINDI_COLOURS_D = {
+    "black": "koyla jaisa kaala", "blue": "neel jaisa", "gold": "sunehra", "green": "patte jaisa hara",
+    "grey": "raakh jaisa grey", "olive": "zaitooni", "pink": "gulab jaisa pink", "red": "surkh laal",
+    "silver": "chandi jaisa", "white": "doodh jaisa safed", "yellow": "haldi jaisa peela",
+}
 ALPHA_SIZES = {
     "XS": "extra small", "S": "small", "M": "medium", "L": "large", "XL": "extra large",
     "XXL": "double XL",
@@ -119,7 +148,9 @@ HINDI_PRICES_B = {1500: "dedh hazaar", 1750: "paune do hazaar", 2000: "do hazaar
                   2750: "paune teen hazaar", 4000: "chaar hazaar"}
 HINDI_PRICES_C = {1000: "ek hazaar", 1500: "pandrah sau", 2000: "do hazaar",
                   2500: "dhai hazaar", 3000: "teen hazaar", 4000: "chaar hazaar"}
-HINDI_PRICES = {"A": HINDI_PRICES_A, "B": HINDI_PRICES_B, "C": HINDI_PRICES_C}
+HINDI_PRICES_D = {750: "saadhe saat sau", 1250: "sawa hazaar", 2250: "sawa do hazaar",
+                  3250: "sawa teen hazaar", 4500: "saadhe chaar hazaar"}
+HINDI_PRICES = {"A": HINDI_PRICES_A, "B": HINDI_PRICES_B, "C": HINDI_PRICES_C, "D": HINDI_PRICES_D}
 
 OPENERS_A = (
     "show me", "looking for", "I need", "get me", "can you find me", "I'm looking for",
@@ -135,6 +166,10 @@ OPENERS_C = (
     "hi, could you check for", "I'd go for", "can you suggest", "trying to find",
     "have you got any", "can I see some", "", "",
 )
+OPENERS_D = (
+    "could you point me to", "any chance you carry", "help me pick out",
+    "could you shortlist", "I'm in the market for", "can you dig out", "", "",
+)
 HINDI_FRAMES_A = (
     ("mujhe", "chahiye"), ("mere liye", "dikhao na"), ("kya aapke paas", "milega?"),
     ("bhaiya, dikhao", ""), ("ek", "chahiye please"),
@@ -148,28 +183,41 @@ HINDI_FRAMES_C = (
     ("mere liye dekh lo", ""), ("", "kuch dikha do"),
     ("suniyega", "mil jayega kya?"), ("", "inmein kya milega?"),
 )
+HINDI_FRAMES_D = (
+    ("zara shortlist karna:", ""), ("ek option bata dena:", ""),
+    ("stock mein mile toh batana:", ""), ("", "iska stock bata dena"),
+)
 ENDINGS_A = ("please", "if you have it", "as a gift", "need it this week", "thanks", "thank you")
 ENDINGS_B = (
     "if there's stock", "for pickup today", "if that's available", "please check",
 )
 ENDINGS_C = ("what have you got?", "send me an option", "anything like that?",
              "if you can find one", "could you check for me?")
+ENDINGS_D = ("send over a match", "a shortlist would help", "share what's in stock",
+             "just checking what you carry")
 CORRECTIONS_A = ("oops,", "sorry,", "I mean", "no wait,", "make that", "wait, I meant")
 CORRECTIONS_B = ("scratch that,", "actually, sorry,", "correction:", "my bad,", "hang on,")
 CORRECTIONS_C = ("err no,", "wait actually", "uhh I mean", "let me rephrase,",
                  "hold on, I meant", "no no, I want")
+CORRECTIONS_D = ("swap that out:", "change that bit:", "skip that bit:", "cross that out:")
 END_CORRECTIONS_A = ("no, change that to", "actually, make it", "sorry, I meant", "wait, I meant")
 END_CORRECTIONS_B = ("correction:", "scratch that", "my bad,", "revising that:")
+END_CORRECTIONS_D = ("change of mind:", "I've changed my pick:", "on second thought,",
+                     "quick change from my side:")
 HINDI_CORRECTIONS_A = ("nahi,", "matlab")
 HINDI_CORRECTIONS_B = ("nahi nahi,", "ek second, mera matlab")
 HINDI_CORRECTIONS_C = ("galat bola,", "arre ruko,", "nahi ji, change karo")
+HINDI_CORRECTIONS_D = ("yeh wala hatao,", "isko badal do:", "choice badalni hai:")
 LATE_A = ("oh, and", "also,", "one more thing,", "and make sure it's")
 LATE_B = ("btw,", "almost forgot,", "PS:", "and oh,", "one last detail:")
 LATE_C = ("oh also", "forgot to mention,", "one thing more,", "just remembered,",
           "one detail I missed:")
+LATE_D = ("before you shortlist:", "small rider:", "before you look it up:",
+          "just to narrow it down:", "my other requirement:")
 HINDI_LATE_A = ("aur haan,", "ek aur baat,")
 HINDI_LATE_B = ("bas ek cheez aur,", "aur haan, ye bhi:")
 HINDI_LATE_C = ("aur ek cheez,", "batana bhool gaya,", "haan ji, ek baat aur:")
+HINDI_LATE_D = ("filter lagate waqt:", "rukna zara, ek shart hai:", "list banane se pehle:")
 
 
 class Layout(NamedTuple):
@@ -204,6 +252,15 @@ LAYOUTS_C = (
     Layout((), ("colour", "max_price", "brand", "size")),
     Layout((), ("colour", "brand", "size"), True),
     Layout((), ("size", "brand", "colour"), True),
+)
+LAYOUTS_D = (
+    Layout(("colour",), ("max_price", "size", "brand")),
+    Layout((), ("size", "brand", "colour", "max_price")),
+    Layout((), ("brand", "max_price", "colour", "size")),
+    Layout((), ("colour", "size", "brand", "max_price")),
+    Layout((), ("max_price", "colour", "size", "brand")),
+    Layout((), ("size", "colour", "brand"), True),
+    Layout((), ("brand", "size", "colour"), True),
 )
 
 
@@ -359,6 +416,8 @@ def budget_forms(amount, pool, mixed):
 
 
 def phrase(field, value, category, pool, mixed, rng, before=False, sure=False):
+    if pool == "D":
+        return phrase_d(field, value, category, mixed, rng, before)
     if pool == "C":
         return phrase_c(field, value, category, mixed, rng, before)
     if field == "category":
@@ -443,6 +502,41 @@ def phrase_c(field, value, category, mixed, rng, before):
                        f"around {value} max", within_budget))
 
 
+def phrase_d(field, value, category, mixed, rng, before):
+    if field == "category":
+        return rng.choice(CATEGORIES_D[value])
+    if field == "colour":
+        english = COLOURS_D[value]
+        colour = HINDI_COLOURS_D.get(value, english) if mixed else english
+        if before:
+            return colour
+        if mixed:
+            return rng.choice((f"colour {colour} rakhna", f"{colour} shade wala"))
+        return rng.choice((f"colour should be {colour}", f"go for the {colour} option",
+                           f"the {colour} version"))
+    if field == "brand":
+        if mixed:
+            return rng.choice((f"{value} waali company ka", f"brand {value} rakhna"))
+        return rng.choice((f"stick with {value}", f"{value} label only", f"the label should be {value}"))
+    if field == "size":
+        if not value.isdigit():
+            forms = (f"I wear {value}", f"the tag should read {value}")
+        elif category == "jeans":
+            forms = (f"my waist measures {value}", f"{value} inches round the waist")
+        else:
+            forms = (f"my shoe fitting is {value}", f"I take {value} in UK sizing")
+        if mixed and category != "jeans":
+            forms += (f"fitting {value} wali",)
+        return rng.choice(forms)
+
+    amount = f"₹{value:,}"
+    if mixed:
+        spoken = HINDI_PRICES_D.get(value, amount)
+        return rng.choice((f"{spoken} ke upar mat jana", f"{spoken} se upar nahi jaunga"))
+    return rng.choice((f"{amount} is my cut-off", f"can't stretch past {amount}",
+                       f"spending stops at {amount}", f"my top spend is {amount}"))
+
+
 def scope(category):
     if category in FOOTWEAR:
         return "shoe"
@@ -500,16 +594,17 @@ def earliest(search, filters, ends, target):
 def render(filters, pool, tags, catalogue_by_category, rng, wording=None):
     mixed = "code_mixed" in tags
     category = filters["category"]
-    layout = rng.choice({"A": LAYOUTS_A, "B": LAYOUTS_B, "C": LAYOUTS_C}[pool])
-    opener = rng.choice({"A": OPENERS_A, "B": OPENERS_B, "C": OPENERS_C}[pool])
+    layout = rng.choice({"A": LAYOUTS_A, "B": LAYOUTS_B, "C": LAYOUTS_C, "D": LAYOUTS_D}[pool])
+    opener = rng.choice({"A": OPENERS_A, "B": OPENERS_B, "C": OPENERS_C, "D": OPENERS_D}[pool])
     ending = ""
     if mixed:
-        frames = {"A": HINDI_FRAMES_A, "B": HINDI_FRAMES_B, "C": HINDI_FRAMES_C}[pool]
+        frames = {"A": HINDI_FRAMES_A, "B": HINDI_FRAMES_B, "C": HINDI_FRAMES_C,
+                  "D": HINDI_FRAMES_D}[pool]
         if pool == "C" and category in FOOTWEAR + ("jeans", "t-shirts", "track pants", "headphones"):
             frames = frames[1:]
         opener, ending = rng.choice(frames)
-    elif rng.random() < {"A": 0.52, "B": 0.19, "C": 0.24}[pool]:
-        ending = rng.choice({"A": ENDINGS_A, "B": ENDINGS_B, "C": ENDINGS_C}[pool])
+    elif rng.random() < {"A": 0.52, "B": 0.19, "C": 0.24, "D": 0.24}[pool]:
+        ending = rng.choice({"A": ENDINGS_A, "B": ENDINGS_B, "C": ENDINGS_C, "D": ENDINGS_D}[pool])
 
     corrected = late = None
     if "correction" in tags:
@@ -530,8 +625,8 @@ def render(filters, pool, tags, catalogue_by_category, rng, wording=None):
     def add(text, field=None):
         parts = text.split()
         if wording is not None and parts:
-            wording.add(normalize_c(text))
-        if pool in ("B", "C") and parts and (not words or words[-1][-1] in ".?!"):
+            wording.add(normalize_wording(text))
+        if pool in ("B", "C", "D") and parts and (not words or words[-1][-1] in ".?!"):
             parts[0] = parts[0][0].upper() + parts[0][1:]
         words.extend(parts)
         if field is not None:
@@ -553,37 +648,42 @@ def render(filters, pool, tags, catalogue_by_category, rng, wording=None):
                 add(old_text)
                 return
             add(old_text.rstrip(",") + ",")
-            choices = {"A": CORRECTIONS_A, "B": CORRECTIONS_B, "C": CORRECTIONS_C}[pool]
+            choices = {"A": CORRECTIONS_A, "B": CORRECTIONS_B, "C": CORRECTIONS_C,
+                       "D": CORRECTIONS_D}[pool]
             if mixed:
                 choices = {"A": HINDI_CORRECTIONS_A, "B": HINDI_CORRECTIONS_B,
-                           "C": HINDI_CORRECTIONS_C}[pool]
+                           "C": HINDI_CORRECTIONS_C, "D": HINDI_CORRECTIONS_D}[pool]
             add(rng.choice(choices))
         add(phrase(field, filters[field], category, pool, mixed, rng, before), field)
 
     if layout.price_first and late != "max_price" and filters["max_price"] is not None:
         add_field("max_price")
         words[-1] += ","
-        if pool == "C" and not mixed:
+        if pool in ("C", "D") and not mixed:
             opener = ""
     add(opener)
     for field in layout.before + ("category",):
         add_field(field, before=True)
     for field in layout.after:
-        if filters[field] is not None and field != late and rng.random() < (0.72 if pool == "C" else 0.53):
-            words[-1] += ","
-        add_field(field)
+        if filters[field] is not None and field != late:
+            if pool == "D" or rng.random() < (0.72 if pool == "C" else 0.53):
+                words[-1] += ","
+            add_field(field)
 
     if late is not None or correct_at_end:
         # Finish the main request before adding the afterthought. A Hinglish frame
         # can put its closing verb before the afterthought, as in spoken requests.
         if mixed or (ending and rng.random() < 0.5):
+            if pool == "D" and ending:
+                terminate(".")
             add(ending)
             ending = ""
         terminate(".")
         if late is not None:
-            choices = {"A": LATE_A, "B": LATE_B, "C": LATE_C}[pool]
+            choices = {"A": LATE_A, "B": LATE_B, "C": LATE_C, "D": LATE_D}[pool]
             if mixed:
-                choices = {"A": HINDI_LATE_A, "B": HINDI_LATE_B, "C": HINDI_LATE_C}[pool]
+                choices = {"A": HINDI_LATE_A, "B": HINDI_LATE_B, "C": HINDI_LATE_C,
+                           "D": HINDI_LATE_D}[pool]
             marker = rng.choice(choices)
             add(marker)
             add(phrase(late, filters[late], category, pool, mixed, rng,
@@ -591,10 +691,11 @@ def render(filters, pool, tags, catalogue_by_category, rng, wording=None):
         elif contrast:
             add(contrast, corrected)
         else:
-            choices = {"A": END_CORRECTIONS_A, "B": END_CORRECTIONS_B, "C": CORRECTIONS_C}[pool]
+            choices = {"A": END_CORRECTIONS_A, "B": END_CORRECTIONS_B, "C": CORRECTIONS_C,
+                       "D": END_CORRECTIONS_D}[pool]
             if mixed:
                 choices = {"A": HINDI_CORRECTIONS_A, "B": HINDI_CORRECTIONS_B,
-                           "C": HINDI_CORRECTIONS_C}[pool]
+                           "C": HINDI_CORRECTIONS_C, "D": HINDI_CORRECTIONS_D}[pool]
             elif corrected == "max_price" and pool == "A":
                 choices = ("sorry, I meant", "wait, I meant")
             marker = rng.choice(choices)
@@ -605,9 +706,11 @@ def render(filters, pool, tags, catalogue_by_category, rng, wording=None):
             bare = marker == "no, change that to" and corrected in ("brand", "colour")
             add(phrase(corrected, filters[corrected], category, pool, mixed, rng, before=bare),
                 corrected)
+    if pool == "D" and ending:
+        terminate(".")
     add(ending)
     text = " ".join(words)
-    if pool == "C":
+    if pool in ("C", "D"):
         if rng.random() < 0.065:
             text = text.lower()
         if rng.random() < 0.075:
@@ -622,9 +725,10 @@ def generate(search_module, catalogue, dev, n, seed, pool):
                              for category in CATEGORIES_A}
     category_counts = Counter(row["filters"]["category"] for row in dev)
     groups = {omissions: candidate_groups(catalogue, omissions) for omissions in OMISSION_COUNTS}
-    if pool == "C":
-        references = dev + [row for name in ("A", "B") for row in read_pool(name)]
-        normalize_request = normalize_c
+    if pool in ("C", "D"):
+        reference_pools = ("A", "B", "C") if pool == "D" else ("A", "B")
+        references = dev + [row for name in reference_pools for row in read_pool(name)]
+        normalize_request = normalize_wording
         features = set()
     else:
         references = dev
@@ -636,14 +740,15 @@ def generate(search_module, catalogue, dev, n, seed, pool):
         candidates = groups[omissions]
         categories = tuple(candidates)
         weights = [category_counts[category] for category in categories]
+        max_words = 28 if wording == "D" else 26
         for _ in range(250):
             category = rng.choices(categories, weights)[0]
             candidate = rng.choice(candidates[category])
             filters = choose_filters(candidate, omissions, wording, "code_mixed" in tags, rng)
-            phrases = set() if wording == "C" else None
+            phrases = set() if wording in ("C", "D") else None
             text, ends = render(filters, wording, tags, catalogue_by_category, rng, phrases)
             key = normalize_request(text)
-            if key not in used and 6 <= len(text.split()) <= 26:
+            if key not in used and 6 <= len(text.split()) <= max_words:
                 break
         else:
             raise RuntimeError(f"ran out of distinct pool {wording} wording for {omissions}")
@@ -670,8 +775,8 @@ def generate(search_module, catalogue, dev, n, seed, pool):
             "earliest": first,
             "tags": list(tags),
         }
-    if pool == "C":
-        check_c_wording(references, features)
+    if pool in ("C", "D"):
+        check_held_out_wording(pool, reference_pools, references, features)
 
 
 def normalize(text):
@@ -679,7 +784,7 @@ def normalize(text):
     return tuple(word.casefold().strip(".,!?;:()") for word in text.split())
 
 
-def normalize_c(text):
+def normalize_wording(text):
     """Fold case and tokenize punctuation away, including commas within prices."""
     ungrouped = re.sub(r"(?<=\d),(?=\d)", "", text.casefold())
     return " ".join(re.findall(r"[^\W_]+", ungrouped))
@@ -691,14 +796,15 @@ def read_pool(pool):
         return [json.loads(line) for line in handle if line.strip()]
 
 
-def check_c_wording(references, features):
-    """Grep the normalized reference rows for every distinct rendered C phrase."""
-    corpus = "\n".join(f" {normalize_c(row['text'])} " for row in references)
+def check_held_out_wording(pool, reference_pools, references, features):
+    """Check every distinct rendered phrase against normalized reference rows."""
+    reference_names = "dev and " + "/".join(reference_pools)
+    corpus = "\n".join(f" {normalize_wording(row['text'])} " for row in references)
     overlaps = sorted(phrase for phrase in features if f" {phrase} " in corpus)
     if overlaps:
-        raise ValueError(f"Pool C phrases already present in dev or A/B: {overlaps}")
-    print(f"Pool C novelty check: {len(features)}/{len(features)} distinctive phrases "
-          "absent from dev and A/B")
+        raise ValueError(f"Pool {pool} phrases already present in {reference_names}: {overlaps}")
+    print(f"Pool {pool} novelty check: {len(features)}/{len(features)} distinctive phrases "
+          f"absent from {reference_names}")
 
 
 def dev_forms(field, value, category):
@@ -794,13 +900,17 @@ def check_b_wording(dev):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--n", type=int, default=600)
-    parser.add_argument("--seed", type=int, default=1)
-    parser.add_argument("--pool", choices=("A", "B", "C", "both"), default="both")
+    parser.add_argument("--n", type=int, help="request count (default: 300 for D, 600 otherwise)")
+    parser.add_argument("--seed", type=int, help="random seed (default: 5 for D, 1 otherwise)")
+    parser.add_argument("--pool", choices=("A", "B", "C", "D", "both"), default="both")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--check-dev", action="store_true",
                         help="audit the dev alignments and Pool B vocabulary")
     args = parser.parse_args()
+    if args.n is None:
+        args.n = 300 if args.pool == "D" else 600
+    if args.seed is None:
+        args.seed = 5 if args.pool == "D" else 1
     if args.out is None and not args.check_dev:
         parser.error("--out is required to generate a set")
     if args.n < 1:

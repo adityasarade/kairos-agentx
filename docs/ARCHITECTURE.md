@@ -57,7 +57,7 @@ request (wasted 0.03), against the baseline's 1.53. `max_searches` caps the coun
 It sits off the per-word hot path, so a network call never adds latency to the streaming loop.
 
 **Robustness evidence.** An independent generator produces hidden-like sets with dev-like wording (Pool A) and
-deliberately unseen wording (Pool B). The baseline collapses on B (11.1); Kairos holds at 42.1 with 99.8% accuracy.
+deliberately unseen wording (Pool B). The baseline collapses on B (11.1); Kairos holds at 42.8 with 100% accuracy. On untouched held-out Pool D: 36.8 vs 24.8.
 
 **Cost and scale.**
 - **Per request:** about 2 ms of CPU (13 words × 0.16 ms) and 1.03 catalogue searches, with no LLM call on the hot path.

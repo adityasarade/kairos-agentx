@@ -72,3 +72,18 @@ by tag              n    accuracy  wrong  earliness  score
   late_constraint    100    0.300      0      0.0%    11.2
   plain              354    0.331      0      0.0%    12.1
 ```
+
+## Pool D
+
+[synth_D.jsonl](synth_D.jsonl) contains 300 held-out requests (seed 5) across all 16 catalogue categories. It uses the same tag proportions as Pool C, with 177 plain requests, 55 corrections, 50 late constraints, and 25 Hinglish requests. The Hinglish tag overlaps with four corrections and three late constraints.
+
+- Category aliases include “run-training shoes,” “streetwear trainers,” and “day rucksack.” Colour wording includes “midnight navy,” “ash grey,” and “doodh jaisa safed.”
+- Size and budget phrases include “my waist measures 30,” “I take 7 in UK sizing,” “can't stretch past ₹1,200,” and “sawa hazaar se upar nahi jaunga.” Shopping frames include “help me pick out” and “ek option bata dena.”
+- Corrections appear inline or at the end, with cues such as “swap that out,” “quick change from my side,” and “yeh wala hatao.” Late constraints use cues such as “before you shortlist,” “filter lagate waqt,” and “rukna zara, ek shart hai.”
+
+The generator checked all 367 distinct rendered phrases against dev and pools A, B, and C as contiguous whole tokens after normalizing case and punctuation. All 300 requests have exactly one catalogue match. The starter baseline scored **24.8** with **62.0% accuracy**.
+
+```sh
+python3 tools/gen_synthetic.py --pool D --out data/synthetic/synth_D.jsonl
+python3 starter_kit/evaluate.py --agent baseline --data data/synthetic/synth_D.jsonl
+```

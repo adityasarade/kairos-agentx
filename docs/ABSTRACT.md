@@ -27,10 +27,10 @@ for wording outside our vocabulary. Every call is counted.
 | | Score | Accuracy | Wrong commits | Earliness (best 16.3%) | Searches |
 |---|---|---|---|---|---|
 | Baseline | 20.0 | 0.527 | 0 | 0% | 1.53 |
-| **Kairos** | **45.5** | **1.000** | 9 | **14.3%** | **1.03** |
+| **Kairos** | **46.1** | **1.000** | 3 | **11.8%** | **1.01** |
 
 That is 91% of the best achievable dev score. On an independently generated set with deliberately unseen wording, the
-baseline falls to 11.1 while Kairos holds 42.1 at 99.8% accuracy.
+baseline falls to 11.1 while Kairos holds 42.8; on untouched Pool D, 36.8 vs 24.8.
 
 **Innovation.**
 - Commit timing as expected-value control with an auditable learned risk table, not a fixed confidence cut-off.

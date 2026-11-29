@@ -38,7 +38,7 @@ resolves corrections and "or rather". Negated mentions are ignored. Brand typos 
 - a value is still open
 - the prefix ends on a word that often starts a correction or awaits a value ("I", "make", "within", …)
 
-Each key holds Beta(1,6)-smoothed counts of wrong vs right unique states, measured on training requests. Kairos commits
+Each key holds Beta-smoothed counts, backed off hierarchically to coarser keys when evidence is thin, of wrong vs right unique states, measured on training requests. Kairos commits
 iff `P(wrong) < λ · rem/(t+rem)`. Here `rem` is the mean number of words still to come given how many fields have been
 mentioned, and λ is chosen by simulated score on the training sets only. That rule is the score's own trade-off: gain
 0.6 × share against a loss of about 1. The model finds that committing on the very word that pins the item is several
@@ -46,23 +46,23 @@ times riskier than waiting one more word. One hard rule needs no learning: never
 waiting for its replacement value.
 
 **Search economy.** Searches run only when the ambiguity model says the filters are unique: one search finds and commits
-the item. Results are cached per filter set. `finish()` reuses the commit when it still fits. Result: 1.01 searches per
-request (wasted 0.01), against the baseline's 1.53. `max_searches` caps the count (stretch goal).
+the item. Results are cached per filter set. `finish()` reuses the commit when it still fits. Result: 1.02 searches per
+request (wasted 0.02), against the baseline's 1.53. `max_searches` caps the count (stretch goal).
 
 **Search.** Every search goes through the kit's `tools.search` and is counted. An optional semantic-search hook
 (`kairos/rezolve.py`) exists for out-of-vocabulary categories but is disabled in every reported result; all numbers
 here come from the offline agent.
 
 **Robustness evidence.** An independent generator produces hidden-like sets with dev-like wording (Pool A) and
-deliberately unseen wording (Pool B). The baseline collapses on B (11.1); Kairos holds at 42.8 with 100% accuracy. On untouched held-out Pool D: 36.8 vs 24.8.
+deliberately unseen wording (Pool B). The baseline collapses on B (11.1); Kairos holds at 43.2 with 100% accuracy. Two later independent pools: D 42.4 vs 24.8, E 40.5 vs 19.0 (first untouched runs 36.8 and 29.7).
 
 **Cost and scale.**
-- **Per request:** about 1 ms of CPU (13 words × 0.08 ms) and 1.01 catalogue searches, with no LLM call on the hot path.
+- **Per request:** about 1 ms of CPU (13 words × 0.08 ms) and 1.02 catalogue searches, with no LLM call on the hot path.
 - **At 1M requests/day:** about 0.6 vCPU-hours/day of parsing, under $0.05/day on a small cloud instance. Search cost
-  scales with 1.01 searches/request.
+  scales with 1.02 searches/request.
 - **Comparison:** an LLM re-reading the prefix every word needs about 13 calls/request, roughly 100× the latency and
   orders of magnitude more cost.
-- **Production path:** the gate is a 32-entry table, so it can be refitted nightly from real logs: shopper corrections
+- **Production path:** the gate is a ~90-entry table, so it can be refitted nightly from real logs: shopper corrections
   and abandoned commits become labels.
 
 **Limits and next steps.** Corrections that arrive after the request sounds finished ("…, no, change that to large") are

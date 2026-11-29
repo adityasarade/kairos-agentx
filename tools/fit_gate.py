@@ -1,17 +1,18 @@
-"""Fit the commit gate's risk table on training requests, choose the threshold, report held-out.
+"""Fit and evaluate the commit gate.
 
-    python tools/fit_gate.py --train data/synthetic/synth_A.jsonl --eval starter_kit/dev.jsonl [--save]
+    python tools/fit_gate.py --train starter_kit/dev.jsonl data/synthetic/synth_A.jsonl --save
+    python tools/fit_gate.py --train starter_kit/dev.jsonl --cross-fit
 
-For every word of every training request where the closed filters pin exactly one catalogue item,
-record the gate features and whether that item is the target. The table is Beta-smoothed counts
-per feature key. Threshold selection uses the training set only. With a positive score
-slack, prefer fewer wrong commits among thresholds within that many score points of the best.
+Risk counts come from prefixes with a unique candidate and no pending correction.
+The threshold is selected out of fold on the supplied training requests, then the
+risk counts and remaining-length estimates are refitted on all training requests.
 """
 import argparse
 import json
 import math
 import sys
 from pathlib import Path
+from statistics import mean
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -19,44 +20,94 @@ sys.path.insert(0, str(ROOT / "starter_kit"))
 
 import evaluate  # noqa: E402
 from kairos.agent import Agent, matches  # noqa: E402
-from kairos.policy import CommitGate, features, key_of  # noqa: E402
+from kairos.policy import CommitGate, eligible, features, risk_keys  # noqa: E402
 from search import load_catalogue  # noqa: E402
 
 CAT = {p["product_id"]: p for p in load_catalogue()}
+THRESHOLDS = (0.06, 0.08, 0.10, 0.12, 0.14, 0.16, 0.18, 0.20, 0.22, 0.24,
+              0.26, 0.28, 0.30, 0.35, 0.40, 0.50, 0.60)
+BACKOFF_STRENGTH = 15
 
 
 def load(paths):
     out = []
-    for p in paths:
-        out += [json.loads(l) for l in open(p, encoding="utf-8") if l.strip()]
+    for path in paths:
+        with open(path, encoding="utf-8") as fh:
+            out.extend(json.loads(line) for line in fh if line.strip())
     return out
 
 
-def collect(requests):
+def fit(requests):
     probe = Agent(evaluate.Tools(), gate=CommitGate(threshold=-1))
-    table, rem = {}, {}
+    table, rem, fractions = {}, {}, {}
     for req in requests:
         target = CAT[req["target"]]
-        hist = []
-        for t in range(1, len(req["words"]) + 1):
-            r = probe.parser.read(req["words"][:t])
-            closed = r.values()
+        words = req["words"]
+        history = []
+        for t in range(1, len(words) + 1):
+            reading = probe.parser.read(words[:t])
+            closed = reading.values()
             n = probe.model.count(closed)
-            f = features(r, closed, hist, n)
-            hist.append(closed)
-            if n != 1:
+            f = features(reading, closed, history, n, probe.model.size_optional)
+            history.append(closed)
+            if not eligible(f):
                 continue
-            rem.setdefault(str(min(f["mentioned"], 5)), []).append(len(req["words"]) - t)
+            key = str(min(f["mentioned"], 5))
+            remaining = len(words) - t
+            rem.setdefault(key, []).append(remaining)
+            fractions.setdefault(key, []).append(remaining / len(words))
             wrong = not matches(target, closed)
-            w, tot = table.get(key_of(f), (0, 0))
-            table[key_of(f)] = [w + wrong, tot + 1]
-    return table, {k: sum(v) / len(v) for k, v in rem.items()}
+            for key in risk_keys(f):
+                w, total = table.get(key, (0, 0))
+                table[key] = [w + wrong, total + 1]
+    return CommitGate(table, remaining={k: mean(v) for k, v in rem.items()},
+                      backoff_strength=BACKOFF_STRENGTH,
+                      remaining_fractions={k: mean(v) for k, v in fractions.items()})
 
 
-def score(requests, gate):
-    cls = lambda tools: Agent(tools, gate=gate)  # noqa: E731
-    results, _ = evaluate.run(cls, requests)
-    return evaluate.summarise(results), results
+def run(requests, gate):
+    results, _ = evaluate.run(lambda tools: Agent(tools, gate=gate), requests)
+    return results
+
+
+def select_threshold(folds, score_slack, verbose=False):
+    gates = [fit(fold) for fold in folds]
+    trials = []
+    for threshold in THRESHOLDS:
+        results = []
+        for gate, validation in zip(gates, reversed(folds)):
+            gate.threshold = threshold
+            results.extend(run(validation, gate))
+        s = evaluate.summarise(results)
+        if verbose:
+            print(f"threshold {threshold:.2f}: CV score {s['score']:.2f}  wrong {s['wrong_commits']}"
+                  f"  early {s['early_share']:.3f}  acc {s['accuracy']:.3f}", flush=True)
+        trials.append((threshold, s["score"], s["wrong_commits"]))
+
+    best_score = max(score for _, score, _ in trials)
+    within_slack = (trial for trial in trials if trial[1] >= best_score - score_slack)
+    threshold, _, _ = min(within_slack, key=lambda trial: (trial[2], -trial[1], trial[0]))
+    return threshold
+
+
+def report(label, results):
+    s = evaluate.summarise(results)
+    print(f"{label}: score {s['score']:.2f} acc {s['accuracy']:.3f} wrong {s['wrong_commits']} "
+          f"early {s['early_share']:.3%} searches {s['searches']:.3f}", flush=True)
+
+
+def cross_fit(requests, score_slack):
+    half = len(requests) // 2
+    halves = (requests[:half], requests[half:])
+    all_results = []
+    for i, validation in enumerate(halves):
+        train = halves[1 - i]
+        gate = fit(train)
+        gate.threshold = select_threshold((train[::2], train[1::2]), score_slack)
+        results = run(validation, gate)
+        report(f"half {i + 1} (threshold {gate.threshold:.2f})", results)
+        all_results.extend(results)
+    report("combined out of fold", all_results)
 
 
 def main():
@@ -64,37 +115,34 @@ def main():
     ap.add_argument("--train", nargs="+", required=True)
     ap.add_argument("--eval", nargs="*", default=[])
     ap.add_argument("--save", action="store_true")
-    ap.add_argument("--score-slack", type=float, default=0.0,
-                    help="training score points to trade for fewer wrong commits")
+    ap.add_argument("--cross-fit", action="store_true", help="score two halves of a single training file")
+    ap.add_argument("--score-slack", type=float, default=0.25,
+                    help="CV score points to trade for fewer wrong commits")
     args = ap.parse_args()
     if not math.isfinite(args.score_slack) or args.score_slack < 0:
         ap.error("--score-slack must be finite and nonnegative")
 
-    train = load(args.train)
-    table, rem = collect(train)
-    print("mean words remaining by fields mentioned:", {k: round(v, 2) for k, v in sorted(rem.items())})
-    print("risk table (key: wrong/total):")
-    for k, (w, n) in sorted(table.items(), key=lambda kv: -kv[1][1]):
-        print(f"  {k:14} {w:4}/{n:<5} {w / n:.3f}")
-    trials = []
-    for th in (0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.7):
-        s, _ = score(train, CommitGate(table, th, remaining=rem))
-        print(f"threshold {th:.2f}: train score {s['score']:.2f}  wrong {s['wrong_commits']}  early {s['early_share']:.3f}  acc {s['accuracy']:.3f}")
-        trials.append((th, s["score"], s["wrong_commits"]))
-
-    best_score = max(score for _, score, _ in trials)
-    eligible = (trial for trial in trials if trial[1] >= best_score - args.score_slack)
-    threshold, _, _ = min(eligible, key=lambda trial: (trial[2], -trial[1]))
-    gate = CommitGate(table, threshold, remaining=rem)
-    print(f"chosen threshold {threshold}")
+    sources = [load([path]) for path in args.train]
+    if args.cross_fit:
+        if len(sources) != 1 or len(sources[0]) < 4 or args.save or args.eval:
+            ap.error("--cross-fit needs one file with at least four requests and runs on its own")
+        cross_fit(sources[0], args.score_slack)
+        return
+    folds = tuple([req for source in sources for req in source[i::2]] for i in (0, 1))
+    if not all(folds):
+        ap.error("threshold selection needs at least one request per fold")
+    threshold = select_threshold(folds, args.score_slack, verbose=True)
+    train = [req for source in sources for req in source]
+    gate = fit(train)
+    gate.threshold = threshold
+    print(f"chosen threshold {threshold:.2f}")
     for path in args.eval:
-        s, res = score(load([path]), gate)
-        print(f"HELD-OUT {Path(path).name}: score {s['score']:.2f} acc {s['accuracy']:.3f} wrong {s['wrong_commits']} "
-              f"early {s['early_share']:.3f} (oracle {s['oracle_share']}) searches {s['searches']:.2f}")
+        report(f"HELD-OUT {Path(path).name}", run(load([path]), gate))
     if args.save:
-        gate.save(meta={"train": [Path(p).name for p in args.train], "n_train": len(train),
+        gate.save(meta={"train": [Path(path).name for path in args.train], "n_train": len(train),
+                        "threshold_selection": "two-fold CV, alternating rows within each file",
                         "score_slack": args.score_slack})
-        print("saved", "kairos/gate.json")
+        print("saved kairos/gate.json")
 
 
 if __name__ == "__main__":

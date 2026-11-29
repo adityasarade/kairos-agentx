@@ -28,6 +28,7 @@ class AmbiguityModel:
 
     def __init__(self, catalogue):
         self.rows = [(p["category"], p["colour"], p["size"], p["brand"], p["price"]) for p in catalogue]
+        self.size_optional = {r[0] for r in self.rows} - {r[0] for r in self.rows if r[2]}
         self.values = {
             "category": {r[0] for r in self.rows}, "colour": {r[1] for r in self.rows},
             "size": {r[2] for r in self.rows}, "brand": {r[3] for r in self.rows},
@@ -107,7 +108,7 @@ class Agent:
         reading = self.parser.read(self.words)
         closed = reading.values(include_open=False)
         n_cands = self.model.count(closed)
-        feats = features(reading, closed, self.history, n_cands)
+        feats = features(reading, closed, self.history, n_cands, self.model.size_optional)
         self.history.append(closed)
         p_wrong = self.gate.p_wrong(feats)
         out = {"filters": reading.values(include_open=True), "confidence": round(1 - p_wrong, 3)}

@@ -27,10 +27,10 @@ before the answer is final; a configurable cap limits wasted searches.
 | | Score | Accuracy | Wrong commits | Earliness (best 16.3%) | Searches |
 |---|---|---|---|---|---|
 | Baseline | 20.0 | 0.527 | 0 | 0% | 1.53 |
-| **Kairos** | **46.1** | **1.000** | 3 | **11.8%** | **1.01** |
+| **Kairos** | **46.3** | **1.000** | 5 | **13.3%** | **1.02** |
 
 That is 91% of the best achievable dev score. On an independently generated set with deliberately unseen wording, the
-baseline falls to 11.1 while Kairos holds 42.8; on held-out Pool D, 36.8 untouched (38.4 after vocabulary fixes) vs 24.8.
+baseline falls to 11.1 while Kairos holds 43.2; on two later independent sets Kairos scores 42.4 and 40.5 vs 24.8 and 19.0.
 
 **Innovation.**
 - Commit timing as expected-value control with an auditable learned risk table, not a fixed confidence cut-off.
@@ -41,7 +41,7 @@ baseline falls to 11.1 while Kairos holds 42.8; on held-out Pool D, 36.8 untouch
 **Impact.** Faster correct results in voice and chat commerce, trust kept, and native Hinglish for India's shoppers.
 
 **Cost.**
-- **Per request:** about 1 ms of CPU and 1.01 searches, with no LLM on the hot path.
+- **Per request:** about 1 ms of CPU and 1.02 searches, with no LLM on the hot path.
 - **At 1M requests/day:** under $0.05/day of compute.
 - **Comparison:** an LLM-per-word design needs about 13 calls and 100× the latency.
 

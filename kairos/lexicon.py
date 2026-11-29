@@ -66,7 +66,7 @@ CATEGORY_MODIFIER_LINKS = {"style", "wear"}
 COLOUR_FORMS = {
     "beige": ["beige", "cream", "off white", "off-white"],
     "black": ["black", "kaala", "kala", "kaali", "kali", "kaale", "kale", "jet black"],
-    "blue": ["blue", "neela", "nila", "neeli", "nili", "neele", "nile", "light blue", "sky blue", "aasmani"],
+    "blue": ["blue", "neela", "nila", "neeli", "nili", "neele", "nile", "light blue", "sky blue", "aasmani", "neel"],
     "brown": ["brown", "bhura", "bhoora", "bhuri", "bhure", "chocolate", "coffee"],
     "gold": ["gold", "golden", "sunehra", "sunehri"],
     "green": ["green", "hara", "hari", "hare", "hare rang"],
@@ -92,6 +92,10 @@ LETTER_SIZE_FORMS = {
     "XXL": ["xxl", "2xl", "double xl", "double extra large", "extra extra large", "xx-large",
             "xx large", "xxlarge", "2 xl", "double x l"],
 }
+
+# These nouns describe the conversation, rather than the size of a product.
+NON_SIZE_HEADS = {"detail", "note", "rider", "caveat", "request", "change", "adjustment",
+                  "correction", "update", "point", "question", "favour", "favor"}
 
 # Prefix words that mean a size form is still being spoken.
 SIZE_PENDING = {"extra", "double", "x", "xx"}
@@ -135,9 +139,11 @@ CORRECTION_MARKERS = ["oops", "sorry", "i mean", "i meant", "no wait", "wait", "
                       "scratch that", "no no", "nahi", "nahin", "matlab", "my bad", "correction",
                       "not that", "instead", "err", "i mean to say", "galti se", "scratch",
                       "hang on", "one sec", "hold on", "update", "on second thought", "second thoughts",
-                      "let me correct", "rather make it", "change", "switch", "swap",
+                      "let me correct", "rather make it", "change", "switch", "swap", "edit", "quick edit", "changing", "changing this", "correct one thing", "need to correct", "got that wrong", "i got that wrong", "that was wrong", "small change", "one change", "amend", "tweak",
                       "badal", "badlo", "nope", "galat", "ghalat",
-                      "rephrase", "rephrasing", "restate", "restating", "revise", "revising"]
+                      "rephrase", "rephrasing", "restate", "restating", "revise", "revising",
+                      "cross that out", "cross it out", "skip that bit", "skip that",
+                      "change of mind", "quick change", "yeh wala hatao", "ye wala hatao"]
 
 # An intent verb after a speaker rejects their own wording: "no, I need …".
 INTENT_VERBS = {"want", "need", "prefer", "meant"}

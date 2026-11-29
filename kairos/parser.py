@@ -24,7 +24,6 @@ class Token:
     word: int            # 0-based index of the word it came from
     comma: bool = False  # the word ended with a pause mark (",", ".", "—")
     num: Optional[float] = None    # numeric value if the token is a digit literal
-    complete_num: bool = False     # digit literal that cannot grow ("2,000", "1.5k", "₹900")
     currency: bool = False
 
 
@@ -73,10 +72,9 @@ def _norm_word(raw, idx):
         except ValueError:
             val = None
         if val is not None:
-            complete = bool(m.group(2)) or "," in m.group(1) or currency or "." in digits
             if m.group(2):
                 val *= 1000
-            return [Token(w, idx, comma, num=val, complete_num=complete, currency=currency)]
+            return [Token(w, idx, comma, num=val, currency=currency)]
     if w == "":
         return [Token("", idx, comma)]
     return [Token(w, idx, comma, currency=currency)]
@@ -140,6 +138,7 @@ class Parser:
         """catalogue_values: {'category': set, 'colour': set, 'brand': set, 'size': set}."""
         self.sizes = {s.upper(): s for s in catalogue_values["size"] if s}
         self.num_sizes = {s for s in catalogue_values["size"] if s.isdigit()}
+        self.size_tens = {int(s) // 10 * 10 for s in self.num_sizes if int(s) >= 20 and int(s) % 10}
         self.brands = {b.lower(): b for b in catalogue_values["brand"]}
         self.phrases = {}   # tuple(tokens) -> (field, value)
         for cat, forms in L.CATEGORY_FORMS.items():
@@ -168,6 +167,10 @@ class Parser:
         self.category_modifiers = {modifier for modifier, _ in self.category_compounds}
         self.max_len = max(len(k) for k in self.phrases)
         self.corr = self._index_cues(L.CORRECTION_MARKERS)
+        self.correction_prefixes = {
+            cue[:n] for cues in self.corr.values() for cue in cues for n in range(1, len(cue))
+        }
+        self.correction_prefix_length = max(map(len, self.correction_prefixes))
         self.late = self._index_cues(L.LATE_MARKERS)
         self.price_before = [tuple(m.split()) for m in L.PRICE_CUES_BEFORE]
         self.price_after = [tuple(m.split()) for m in L.PRICE_CUES_AFTER]
@@ -253,6 +256,9 @@ class Parser:
                 return toks[i + 2].word
             if token.comma or (i > 0 and _HESITATION.fullmatch(toks[i - 1].text)):
                 return token.word
+        if token.text in ("nahi", "nahin") and i >= 2 and toks[i - 2].text == "se" \
+                and toks[i - 1].text in ("upar", "zyada", "jyaada"):
+            return None  # "₹1200 se upar nahi" is a ceiling
         for cue in self.corr.get(token.text, ()):
             if self._starts(toks, i, (cue,)):
                 return toks[i + len(cue) - 1].word
@@ -284,8 +290,10 @@ class Parser:
         last_word = len(words) - 1
         if toks and toks[-1].word == last_word:
             tail = toks[-1].text
-            let_me = tail == "me" and n >= 2 and toks[-2].text == "let"
-            r.correction_prefix = bool(_HESITATION.fullmatch(tail)) or tail == "let" or let_me
+            r.correction_prefix = bool(_HESITATION.fullmatch(tail)) or any(
+                tuple(t.text for t in toks[-k:]) in self.correction_prefixes
+                for k in range(1, min(n, self.correction_prefix_length) + 1)
+            )
         i = 0
         while i < n:
             t = toks[i]
@@ -301,15 +309,17 @@ class Parser:
                     r.late_markers.append(t.word)
             # numbers
             if self._is_numberish(toks, i):
-                j = i
-                while j + 1 < n and (self._is_numberish(toks, j + 1)
-                                     or (toks[j + 1].text in ("and", "a") and j + 2 < n
-                                         and self._is_numberish(toks, j + 2)
-                                         and (toks[j + 2].text in L.MULTIPLIERS or toks[j + 2].text in L.UNITS
-                                              or toks[j + 2].text == "five"))):
-                    if toks[j].comma:     # "UK nine. One last detail" is not 'nine one'
-                        break
-                    j += 1
+                j = self._explicit_size_end(toks, i)
+                if j is None:
+                    j = i
+                    while j + 1 < n and not toks[j].comma and (
+                        self._is_numberish(toks, j + 1) or (
+                            toks[j + 1].text in ("and", "a") and j + 2 < n
+                            and self._is_numberish(toks, j + 2)
+                            and (toks[j + 2].text in L.MULTIPLIERS or toks[j + 2].text in L.UNITS)
+                        )
+                    ):
+                        j += 1
                 span = [x for x in toks[i:j + 1] if x.text not in ("and", "a")]
                 self._number(toks, i, j, span, r, last_word)
                 i = j + 1
@@ -336,8 +346,12 @@ class Parser:
                 # a phrase that ends the prefix and could still grow into a longer phrase
                 key = tuple(x.text for x in toks[i:i + k])
                 growing = end_tok.word == last_word and key in self.prefixes
-                if fld == "size" and key in (("s",), ("m",), ("l",)) and end_tok.word == last_word:
-                    growing = True   # a lone letter could be the start of something else
+                # A spelled-out size adjective can modify a non-product noun.
+                if fld == "size" and k == 1 and t.text in ("small", "medium", "large"):
+                    next_word = toks[i + 1].text if i + 1 < n and not t.comma else None
+                    if next_word in L.NON_SIZE_HEADS:
+                        i += k
+                        continue
                 if not negated:
                     m = Mention(fld, val, t.word, end_tok.word, open=growing and fld == "category"
                                 and self._category_may_change(key))
@@ -372,28 +386,46 @@ class Parser:
         r.mentions.append(m)
         r.filters[m.field] = m
 
+    def _size_before(self, toks, i):
+        return (i > 0 and toks[i - 1].text in self.size_before) or (
+            i > 1 and toks[i - 1].text in ("is", "of", "a", "an")
+            and toks[i - 2].text in self.size_before)
+
+    def _explicit_size_end(self, toks, i):
+        """Separate a cued size from an adjacent amount, as in size 11 followed by 1500."""
+        if not self._size_before(toks, i):
+            return None
+        token = toks[i]
+        first = self._value([token])
+        if first in self.size_tens and token.text in L.UNITS and not token.comma and i + 1 < len(toks):
+            unit = L.UNITS.get(toks[i + 1].text, 0)
+            next_is_multiplier = i + 2 < len(toks) and toks[i + 2].text in L.MULTIPLIERS
+            if 0 < unit < 10 and str(first + unit) in self.num_sizes and not next_is_multiplier:
+                return i + 1
+        return i if str(first) in self.num_sizes else None
+
     def _number(self, toks, i, j, span, r, last_word):
         value = self._value(span)
         has_mult = any(x.text in L.MULTIPLIERS for x in span)
         ends_prefix = toks[j].word == last_word
-        complete_literal = len(span) == 1 and span[0].complete_num
-        size_cue = (i > 0 and toks[i - 1].text in self.size_before) or \
-                   (i > 1 and toks[i - 1].text in ("is", "of", "a", "an") and toks[i - 2].text in self.size_before) or \
+        standalone_literal = len(span) == 1 and span[0].num is not None
+        size_cue = self._size_before(toks, i) or \
                    (j + 1 < len(toks) and toks[j + 1].text in self.size_after)
         price_cue = (i > 0 and (self._matches(toks, i - 1, self.price_before) or toks[i].currency)) or \
                     (j + 1 < len(toks) and self._starts(toks, j + 1, self.price_after)) or \
                     any(x.currency for x in span)
         # A size cue right before wins ("size 9", "UK 10"), unless the number is obviously a price.
         if size_cue and not has_mult and value < 100 and str(value) in self.num_sizes:
+            tens_word = len(span) == 1 and span[0].text in L.UNITS and value in self.size_tens
             self._set(r, Mention("size", str(value), toks[i].word, toks[j].word,
-                                 open=ends_prefix and not toks[j].comma and value < 10))
+                                 open=ends_prefix and not toks[j].comma and (value < 10 or tens_word)))
             return
         if has_mult or value >= 100 or price_cue:
             if value < 100:      # "under two" — the rest of the number has not arrived yet
                 if ends_prefix:
                     self._set(r, Mention("max_price", value, toks[i].word, toks[j].word, open=True))
                 return
-            open_ = ends_prefix and not complete_literal and not toks[j].comma
+            open_ = ends_prefix and not standalone_literal and not toks[j].comma
             self._set(r, Mention("max_price", value, toks[i].word, toks[j].word, open=open_))
             return
         if str(value) in self.num_sizes:     # a bare "9" after "running shoes"

@@ -28,6 +28,10 @@ CORR_PREFIX = {"i", "no", "make", "change", "wait", "sorry", "actually", "oops",
                "galti", "my", "hmm", "um", "uh", "revising", "revise", "hang", "hold",
                "one", "update", "on", "switch", "swap", "nope", "correction:", "badal"}
 
+# These words can close a clause when they follow a filter value.
+_CLOSING_WORDS = (set(L.SIZE_CUES_AFTER) | set(L.PRICE_CUES_AFTER) |
+                  {"brand", "colour", "color", "shade", "sized", "fitting", "tops"})
+
 GATE_PATH = Path(__file__).resolve().parent / "gate.json"
 
 
@@ -47,7 +51,10 @@ def features(reading, closed, history, n_cands):
     pending_corr = bool(reading.corrections) and max(reading.corrections) > last_mention_end
     last = re.sub(r"[^\w₹]", "", reading.last_word.lower()) if reading.last_word else ""
     hang = last in HANG_WORDS and not last_word_is_value
-    corr_prefix = last in CORR_PREFIX and not last_word_is_value
+    corr_prefix = (last in CORR_PREFIX or reading.correction_prefix) and not last_word_is_value
+    boundary = ("category" in closed and len(closed) >= 3 and
+                (reading.last_word.endswith((",", ".", "!", "?", ";", "—")) or
+                 (not last_word_is_value and last in _CLOSING_WORDS)))
     return {
         "since": min(since, 3),
         "value_now": int(last_word_is_value),
@@ -58,6 +65,7 @@ def features(reading, closed, history, n_cands):
         "unique": int(n_cands == 1),
         "pending_corr": int(pending_corr),
         "hang": int(hang),
+        "boundary": int(boundary),
         "corr_prefix": int(corr_prefix),
         "t": t,
         "mentioned": len(reading.filters),
@@ -65,7 +73,8 @@ def features(reading, closed, history, n_cands):
 
 
 def key_of(f):
-    return f"s{f['since']}v{f['value_now']}c{f['corr']}o{f['open']}w{f['weak']}h{f['hang']}"
+    return (f"s{f['since']}v{f['value_now']}c{f['corr']}o{f['open']}"
+            f"w{f['weak']}h{f['hang']}b{f['boundary']}")
 
 
 class CommitGate:

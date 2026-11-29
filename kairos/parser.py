@@ -7,12 +7,14 @@ The last mention of a field wins, which is how corrections ("black, oops, grey")
 and late constraints resolve; a mention right after "not" is ignored.
 """
 import re
+from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
 from . import lexicon as L
 
 FIELDS = ("category", "colour", "size", "brand", "max_price")
+_HESITATION = re.compile(r"(?:u+h+|u+m+|e+r+|h+m+)")
 _PUNCT = ".,!?;:\"'()[]{}…"
 
 
@@ -40,10 +42,11 @@ class Mention:
 class Reading:
     filters: Dict[str, Mention] = field(default_factory=dict)
     mentions: List[Mention] = field(default_factory=list)
-    corrections: List[int] = field(default_factory=list)   # word indices of correction markers
+    corrections: List[int] = field(default_factory=list)   # ending word of each correction cue
     late_markers: List[int] = field(default_factory=list)
     n_words: int = 0
     last_word: str = ""
+    correction_prefix: bool = False
 
     def values(self, include_open=False):
         return {f: m.value for f, m in self.filters.items() if include_open or not m.open}
@@ -52,7 +55,7 @@ class Reading:
 def _norm_word(raw, idx):
     """One raw word -> one or two tokens."""
     w = raw.strip()
-    comma = bool(re.search(r"[,.;:!?—–-]$", w)) and not re.search(r"\d\.$", w)
+    comma = bool(re.search(r"[,.;:!?—–-]$", w))
     w = w.lower().strip(_PUNCT + "—–")
     currency = False
     if w.startswith("₹"):
@@ -135,8 +138,8 @@ class Parser:
             if " " in b_low:   # "Kesar" alone already names "Kesar Loom"
                 self.phrases[(b_low.split()[0],)] = ("brand", b)
         self.max_len = max(len(k) for k in self.phrases)
-        self.corr = [tuple(m.split()) for m in L.CORRECTION_MARKERS]
-        self.late = [tuple(m.split()) for m in L.LATE_MARKERS]
+        self.corr = self._index_cues(L.CORRECTION_MARKERS)
+        self.late = self._index_cues(L.LATE_MARKERS)
         self.price_before = [tuple(m.split()) for m in L.PRICE_CUES_BEFORE]
         self.price_after = [tuple(m.split()) for m in L.PRICE_CUES_AFTER]
         self.size_before = set(L.SIZE_CUES_BEFORE)
@@ -202,27 +205,52 @@ class Parser:
                 return True
         return False
 
+    @staticmethod
+    def _index_cues(cues):
+        indexed = defaultdict(list)
+        for cue in cues:
+            words = tuple(cue.split())
+            indexed[words[0]].append(words)
+        for phrases in indexed.values():
+            phrases.sort(key=len, reverse=True)
+        return indexed
+
+    def _correction_end(self, toks, i):
+        token = toks[i]
+        if token.text == "no":
+            if not token.comma and i + 1 < len(toks) and toks[i + 1].text == "more":
+                return None  # "no more than" introduces a price limit
+            if i + 2 < len(toks) and toks[i + 1].text == "i" and toks[i + 2].text in L.INTENT_VERBS:
+                return toks[i + 2].word
+            if token.comma or (i > 0 and _HESITATION.fullmatch(toks[i - 1].text)):
+                return token.word
+        for cue in self.corr.get(token.text, ()):
+            if self._starts(toks, i, (cue,)):
+                return toks[i + len(cue) - 1].word
+        return None
+
     # ---------------------------------------------------------------- main
     def read(self, words):
         toks = tokenize(words)
         n = len(toks)
         r = Reading(n_words=len(words), last_word=words[-1] if words else "")
         last_word = len(words) - 1
+        if toks and toks[-1].word == last_word:
+            tail = toks[-1].text
+            let_me = tail == "me" and n >= 2 and toks[-2].text == "let"
+            r.correction_prefix = bool(_HESITATION.fullmatch(tail)) or tail == "let" or let_me
         i = 0
         while i < n:
             t = toks[i]
             if not t.text:
                 i += 1
                 continue
-            # correction / late markers (recorded, they also fall through to matching)
-            for cue in self.corr:
-                if tuple(x.text for x in toks[i:i + len(cue)]) == cue:
-                    if cue != ("no,",) and not (cue == ("no",) and self._starts(toks, i, [("no", "more")])):
-                        r.corrections.append(t.word)
-            if t.text == "no" and t.comma:
-                r.corrections.append(t.word)
-            for cue in self.late:
-                if tuple(x.text for x in toks[i:i + len(cue)]) == cue:
+            # Record the end of a revision cue so commitments wait for its replacement.
+            correction = self._correction_end(toks, i)
+            if correction is not None:
+                r.corrections.append(correction)
+            for cue in self.late.get(t.text, ()):
+                if self._starts(toks, i, (cue,)):
                     r.late_markers.append(t.word)
             # numbers
             if self._is_numberish(toks, i):

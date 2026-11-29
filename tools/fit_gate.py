@@ -4,10 +4,12 @@
 
 For every word of every training request where the closed filters pin exactly one catalogue item,
 record the gate features and whether that item is the target. The table is Beta-smoothed counts
-per feature key; the threshold is picked by simulated score on the training set only.
+per feature key. Threshold selection uses the training set only. With a positive score
+slack, prefer fewer wrong commits among thresholds within that many score points of the best.
 """
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -62,27 +64,36 @@ def main():
     ap.add_argument("--train", nargs="+", required=True)
     ap.add_argument("--eval", nargs="*", default=[])
     ap.add_argument("--save", action="store_true")
+    ap.add_argument("--score-slack", type=float, default=0.0,
+                    help="training score points to trade for fewer wrong commits")
     args = ap.parse_args()
+    if not math.isfinite(args.score_slack) or args.score_slack < 0:
+        ap.error("--score-slack must be finite and nonnegative")
+
     train = load(args.train)
     table, rem = collect(train)
     print("mean words remaining by fields mentioned:", {k: round(v, 2) for k, v in sorted(rem.items())})
     print("risk table (key: wrong/total):")
     for k, (w, n) in sorted(table.items(), key=lambda kv: -kv[1][1]):
         print(f"  {k:14} {w:4}/{n:<5} {w / n:.3f}")
-    best = None
+    trials = []
     for th in (0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.7):
         s, _ = score(train, CommitGate(table, th, remaining=rem))
         print(f"threshold {th:.2f}: train score {s['score']:.2f}  wrong {s['wrong_commits']}  early {s['early_share']:.3f}  acc {s['accuracy']:.3f}")
-        if best is None or s["score"] > best[1]:
-            best = (th, s["score"])
-    gate = CommitGate(table, best[0], remaining=rem)
-    print(f"chosen threshold {best[0]}")
+        trials.append((th, s["score"], s["wrong_commits"]))
+
+    best_score = max(score for _, score, _ in trials)
+    eligible = (trial for trial in trials if trial[1] >= best_score - args.score_slack)
+    threshold, _, _ = min(eligible, key=lambda trial: (trial[2], -trial[1]))
+    gate = CommitGate(table, threshold, remaining=rem)
+    print(f"chosen threshold {threshold}")
     for path in args.eval:
         s, res = score(load([path]), gate)
         print(f"HELD-OUT {Path(path).name}: score {s['score']:.2f} acc {s['accuracy']:.3f} wrong {s['wrong_commits']} "
               f"early {s['early_share']:.3f} (oracle {s['oracle_share']}) searches {s['searches']:.2f}")
     if args.save:
-        gate.save(meta={"train": [Path(p).name for p in args.train], "n_train": len(train)})
+        gate.save(meta={"train": [Path(p).name for p in args.train], "n_train": len(train),
+                        "score_slack": args.score_slack})
         print("saved", "kairos/gate.json")
 
 

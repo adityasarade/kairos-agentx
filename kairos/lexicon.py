@@ -103,9 +103,15 @@ SIZE_CUES_AFTER = ["uk", "size", "waist", "number", "no", "no."]
 CORRECTION_MARKERS = ["oops", "sorry", "i mean", "i meant", "no wait", "wait", "make that",
                       "make it", "change that", "change it", "actually", "or rather", "rather",
                       "scratch that", "no no", "nahi", "nahin", "matlab", "my bad", "correction",
-                      "not that", "instead", "no,", "err", "i mean to say", "galti se", "revising", "revise", "scratch", "hang on", "one sec", "hold on",
-                      "update", "on second thought", "second thoughts", "let me correct", "rather make it",
-                      "change", "switch", "swap", "badal", "badlo", "nope"]
+                      "not that", "instead", "err", "i mean to say", "galti se", "scratch",
+                      "hang on", "one sec", "hold on", "update", "on second thought", "second thoughts",
+                      "let me correct", "rather make it", "change", "switch", "swap",
+                      "badal", "badlo", "nope", "galat", "ghalat",
+                      "rephrase", "rephrasing", "restate", "restating", "revise", "revising"]
+
+# An intent verb after a speaker rejects their own wording: "no, I need …".
+INTENT_VERBS = {"want", "need", "prefer", "meant"}
+
 # Words that mean another constraint is coming after the request sounded finished.
 LATE_MARKERS = ["also", "oh and", "oh, and", "one more thing", "and make sure", "make sure",
                 "aur haan", "ek aur baat", "btw", "by the way", "almost forgot", "ps", "plus",

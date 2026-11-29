@@ -2,6 +2,8 @@
 
 **AgentX: The Agentic Commerce Challenge · Challenge 1, Anticipatory Commerce** (Rezolve AI × Techfest IIT Bombay 2026–27)
 
+**Demo video and submission folder:** https://drive.google.com/drive/folders/1KP7bJGWn7ytso10dmoEIzj0-4fwU3n2N
+
 A good salesperson is already walking to the shelf halfway through *"black running shoes, size nine, under two thousand…"*.
 Kairos does the same with a request that arrives one word at a time. It reads the shopper's filters from the words so far
 and tracks how many catalogue items are still possible. It commits to a product as soon as being wrong costs less than

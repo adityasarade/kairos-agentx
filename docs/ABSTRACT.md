@@ -6,7 +6,7 @@
 showing the wrong product costs more than showing the right one late. Kairos treats every word as a decision, asking
 whether a commit now is worth its risk.
 
-**How it works.** Three stages run per word, in 0.16 ms on a laptop CPU.
+**How it works.** Three stages run per word, in 0.08 ms on a laptop CPU.
 1. **Incremental parser.** It reads category, colour, size, brand and budget from the words so far. It handles English
    and Hinglish ("kaala", "das number", "saadhe teen hazaar"), number words ("forty five hundred", "1.1k", "₹2,000/-")
    and synonyms ("floaters", "joggers"). The latest mention of a filter wins, which resolves corrections and "or rather".
@@ -30,7 +30,7 @@ before the answer is final; a configurable cap limits wasted searches.
 | **Kairos** | **46.1** | **1.000** | 3 | **11.8%** | **1.01** |
 
 That is 91% of the best achievable dev score. On an independently generated set with deliberately unseen wording, the
-baseline falls to 11.1 while Kairos holds 42.8; on untouched Pool D, 36.8 vs 24.8.
+baseline falls to 11.1 while Kairos holds 42.8; on held-out Pool D, 36.8 untouched (38.4 after vocabulary fixes) vs 24.8.
 
 **Innovation.**
 - Commit timing as expected-value control with an auditable learned risk table, not a fixed confidence cut-off.
@@ -41,7 +41,7 @@ baseline falls to 11.1 while Kairos holds 42.8; on untouched Pool D, 36.8 vs 24.
 **Impact.** Faster correct results in voice and chat commerce, trust kept, and native Hinglish for India's shoppers.
 
 **Cost.**
-- **Per request:** about 2 ms of CPU and 1.03 searches, with no LLM on the hot path.
+- **Per request:** about 1 ms of CPU and 1.01 searches, with no LLM on the hot path.
 - **At 1M requests/day:** under $0.05/day of compute.
 - **Comparison:** an LLM-per-word design needs about 13 calls and 100× the latency.
 

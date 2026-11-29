@@ -85,8 +85,13 @@ def _norm_word(raw, idx):
 _SUFFIXES = ("coloured", "colored", "colour", "color", "sized", "shade", "toned", "tone")
 
 
+_HYPHENS = str.maketrans("‐‑", "--")
+
+
 def _split_hyphen(raw):
     """'Grey-coloured' -> ['Grey', 'coloured'], 'UK-9' -> ['UK', '9']; keeps 't-shirt', 'flip-flops'."""
+    if "‐" in raw or "‑" in raw:
+        raw = raw.translate(_HYPHENS)
     core = raw.strip(_PUNCT)
     if "-" not in core or re.fullmatch(r"[\d,.]+/-", core) or core.endswith("/-"):
         return [raw]
@@ -137,6 +142,14 @@ class Parser:
             self.phrases[tuple(b_low.split())] = ("brand", b)
             if " " in b_low:   # "Kesar" alone already names "Kesar Loom"
                 self.phrases[(b_low.split()[0],)] = ("brand", b)
+        self.category_compounds = {
+            (modifier, head): cat
+            for cat, modifiers, heads in L.CATEGORY_COMPOUNDS
+            if cat in catalogue_values["category"]
+            for modifier in modifiers
+            for head in heads
+        }
+        self.category_modifiers = {modifier for modifier, _ in self.category_compounds}
         self.max_len = max(len(k) for k in self.phrases)
         self.corr = self._index_cues(L.CORRECTION_MARKERS)
         self.late = self._index_cues(L.LATE_MARKERS)
@@ -229,6 +242,24 @@ class Parser:
                 return toks[i + len(cue) - 1].word
         return None
 
+    def _category_compound(self, toks, i):
+        """Match a product head to its closest modifier within the same phrase."""
+        modifier = toks[i].text
+        if modifier not in self.category_modifiers:
+            return None
+        for j in range(i + 1, len(toks)):
+            if toks[j - 1].comma:
+                break
+            word = toks[j].text
+            category = self.category_compounds.get((modifier, word))
+            if category is not None:
+                return j - i + 1, ("category", category)
+            if word in self.category_modifiers:
+                modifier = word
+            elif word not in L.CATEGORY_MODIFIER_LINKS:
+                break
+        return None
+
     # ---------------------------------------------------------------- main
     def read(self, words):
         toks = tokenize(words)
@@ -273,6 +304,10 @@ class Parser:
                 if key in self.phrases:
                     hit = (k, self.phrases[key])
                     break
+            if hit is None or hit[1][0] == "category":
+                compound = self._category_compound(toks, i)
+                if compound and (hit is None or compound[0] > hit[0]):
+                    hit = compound
             if hit is None:
                 b = self._fuzzy_brand(t.text)
                 if b:

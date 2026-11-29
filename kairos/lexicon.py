@@ -12,26 +12,56 @@ CATEGORY_FORMS = {
     "sneakers": ["sneakers", "sneaker", "casual shoes", "casual shoe", "casual sneakers",
                  "kicks", "casual trainers", "casual trainer", "everyday sneakers", "lifestyle shoes", "sneekers", "snickers", "canvas shoes", "everyday shoes", "street shoes"],
     "sandals": ["sandals", "sandal", "slides", "slide", "floaters", "floater", "flip flops",
-                "flip-flops", "flipflops", "chappals", "chappal", "slippers", "slipper", "sliders"],
+                "flip-flops", "flipflops", "chappals", "chappal", "chappalein", "chappale", "chapal", "chapals",
+                "slippers", "slipper", "sliders", "flipflop"],
     "t-shirts": ["t-shirts", "t-shirt", "t shirts", "t shirt", "tshirts", "tshirt", "tees",
-                 "tee", "tee shirt", "tee shirts", "tee-shirt", "teeshirt", "round neck"],
-    "shirts": ["shirts", "shirt", "formal shirt", "casual shirt", "button down", "button-down"],
+                 "tee", "tee shirt", "tee shirts", "tee-shirt", "teeshirt", "round neck",
+                 "polo", "polos", "polo shirt", "polo shirts"],
+    "shirts": ["shirts", "shirt", "formal shirt", "casual shirt", "button down", "button-down",
+               "button up shirt", "button up shirts", "buttondown", "buttondowns"],
     "jeans": ["jeans", "jean", "denims", "denim", "denim jeans", "pair of jeans"],
-    "dresses": ["dresses", "dress", "frock", "frocks", "gown", "one piece", "one-piece"],
-    "kurtas": ["kurtas", "kurta", "kurti", "kurtis", "kurtha", "kurthas", "kurta top"],
+    "dresses": ["dresses", "dress", "frock", "frocks", "gown", "gowns", "one piece", "one-piece"],
+    "kurtas": ["kurtas", "kurta", "kurti", "kurtis", "kurtha", "kurthas",
+               "kurthi", "kurthis", "kurte", "kurtey", "kurta top"],
     "hoodies": ["hoodies", "hoodie", "hoody", "hooded sweatshirt", "hooded sweatshirts",
                 "sweatshirt", "sweatshirts", "hodie", "hooded", "sweat shirt", "hooded sweat top", "sweat top", "hoodie top"],
-    "jackets": ["jackets", "jacket", "windcheater", "bomber", "bomber jacket", "jaket", "coat"],
+    "jackets": ["jackets", "jacket", "windcheater", "windcheaters", "windbreaker", "windbreakers",
+                "bomber", "bomber jacket", "jaket", "coat", "coats"],
     "track pants": ["track pants", "track pant", "trackpants", "trackpant", "joggers", "jogger",
                     "jogger pants", "lowers", "trackies", "tracksuit bottoms", "tracksuit bottom", "tracksuit trousers", "tracksuit pants", "track trousers", "track bottoms", "sweatpants"],
     "backpacks": ["backpacks", "backpack", "back pack", "bag pack", "bagpack", "rucksack",
-                  "rucksacks", "school bag", "college bag", "laptop bag", "bag", "bags"],
+                  "rucksacks", "school bag", "college bag", "laptop bag", "bag", "bags", "knapsack", "knapsacks",
+                  "daypack", "daypacks"],
     "caps": ["caps", "cap", "baseball cap", "baseball caps", "hat", "topi"],
     "headphones": ["headphones", "headphone", "headset", "headsets", "earphones", "earphone",
                    "over ear headphones", "over-ear headphones"],
-    "watches": ["watches", "watch", "wrist watch", "wristwatch", "wrist-watch", "ghadi", "timepiece", "wrist timepiece", "analog watch", "analogue watch"],
+    "watches": ["watches", "watch", "wrist watch", "wristwatch", "wrist-watch", "ghadi", "ghadiyan", "ghari",
+                "timepiece", "timepieces", "wrist timepiece", "analog watch", "analogue watch"],
     "wallets": ["wallets", "wallet", "purse", "billfold", "money purse"],
 }
+
+# Footwear modifiers resolve heads shared by running shoes and sneakers.
+_SHOE_HEADS = {
+    "shoe", "shoes", "trainer", "trainers", "kick", "kicks", "sneaker", "sneakers",
+    "joota", "jootas", "joote", "jootey", "juta", "jutas", "jutey",
+}
+_SPORT_MODIFIERS = {
+    "run", "running", "jog", "jogging", "training", "gym", "workout",
+    "marathon", "track", "sport", "sports", "athletic", "fitness",
+}
+_CASUAL_MODIFIERS = {
+    "street", "streetwear", "lifestyle", "casual", "everyday", "daily", "fashion", "canvas",
+}
+
+# Tuples of (category, modifiers, heads). The same modifier can describe several kinds of products.
+CATEGORY_COMPOUNDS = (
+    ("running shoes", _SPORT_MODIFIERS, _SHOE_HEADS),
+    ("sneakers", _CASUAL_MODIFIERS, _SHOE_HEADS),
+    ("track pants", _SPORT_MODIFIERS | {"tracksuit"},
+     {"tracks", "pants", "pant", "trousers", "bottoms", "bottom", "lower", "lowers"}),
+    ("watches", {"wrist"}, {"timekeeper", "timekeepers", "timepiece", "timepieces"}),
+)
+CATEGORY_MODIFIER_LINKS = {"style", "wear"}
 
 COLOUR_FORMS = {
     "beige": ["beige", "cream", "off white", "off-white"],

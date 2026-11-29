@@ -87,3 +87,38 @@ The generator checked all 367 distinct rendered phrases against dev and pools A,
 python3 tools/gen_synthetic.py --pool D --out data/synthetic/synth_D.jsonl
 python3 starter_kit/evaluate.py --agent baseline --data data/synthetic/synth_D.jsonl
 ```
+# Pool E held-out shopping requests
+
+Pool E contains 400 synthetic Indian English and Hinglish requests over the starter catalogue, using seed 6. It follows dev's joint tag mix, category mix, and filter-omission rates, rounded to whole requests. It covers all 16 dev categories. Requests average 17.95 words, compared with 13.29 in dev.
+
+| Slice | Requests | Starter baseline score |
+| --- | ---: | ---: |
+| Plain | 236 | 20.5 |
+| Correction | 73 | 16.9 |
+| Late constraint | 67 | 17.5 |
+| Code-mixed | 33 | 15.8 |
+| All requests | 400 | 19.0 |
+
+The code-mixed slice includes five corrections and four late constraints. Overall baseline accuracy was 0.482, with 1.14 searches per request and 11.8% best possible earliness.
+
+## Wording checks
+
+All 668 distinct rendered phrases and tracked category, colour, and number forms were absent from the 2,700 requests in dev and all five prior synthetic JSONLs (A, B, C, D, and mixed). The audit folds case, removes punctuation and digit-grouping commas, and matches contiguous whole tokens within each request. All 400 normalized request texts are unique and have zero reference matches.
+
+Examples from the pool
+
+- “Summer chappals, only from Urbanyx, the muted olive one, UK10 fit”
+- “Casual kicks, in grass green, I take 8UK, only from Loomsy. Just changing this bit: I take 9UK. For regular use”
+- “Everyday trainers, the deep navy one, only from Kudova, up to INR 3,800. Nearly left this out, 9UK fit”
+- “Aap search karoge zara? Collared shirt, Loomsy ka piece, gehra navy shade mein, fit: L, atharah sau se upar nahin”
+
+## Labels and reproduction
+
+Every row uses dev's schema and has one catalogue match for its gold filters. `earliest` is the 1-based end of the first complete final-filter phrase that makes the target unique. A corrected value becomes available when its replacement phrase ends. The dev audit reproduced all 300 earliest offsets.
+
+Run these commands from the temporary copy or from the repository root with the updated generator in `tools/`.
+
+```sh
+python3 tools/gen_synthetic.py --pool E --out synth_E.jsonl
+python3 starter_kit/evaluate.py --agent baseline --data synth_E.jsonl
+```

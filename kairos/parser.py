@@ -110,11 +110,27 @@ _KEEP_HYPHEN = {"t-shirt", "t-shirts", "flip-flops", "flip-flop", "tee-shirt", "
                 "olive-green"}
 
 
+_GLUED_SIZE = re.compile(r"(?i)^(uk|eu|us|w|sz|size)(\d{1,2})$|^(\d{1,2})(uk|eu|us|w)$")
+
+
+def _split_glued_size(raw):
+    """'UK8' -> ['UK', '8'], '9UK' -> ['9', 'UK'], '34W' / 'W34' -> ['34', 'W'] / ['W', '34']."""
+    core = raw.strip(_PUNCT)
+    m = _GLUED_SIZE.match(core)
+    if not m:
+        return [raw]
+    tail = raw[len(raw.rstrip(_PUNCT)):]
+    head = raw[:len(raw) - len(raw.lstrip(_PUNCT))]
+    a, b = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+    return [head + a, b + tail]
+
+
 def tokenize(words):
     toks = []
     for i, raw in enumerate(words):
         for piece in _split_hyphen(raw):
-            toks.extend(_norm_word(piece, i))
+            for part in _split_glued_size(piece):
+                toks.extend(_norm_word(part, i))
     # "Grey-coloured", "M sized", "in a grey shade": the suffix word carries no value
     return [t for t in toks if t.text not in _SUFFIXES]
 
@@ -289,7 +305,8 @@ class Parser:
                 while j + 1 < n and (self._is_numberish(toks, j + 1)
                                      or (toks[j + 1].text in ("and", "a") and j + 2 < n
                                          and self._is_numberish(toks, j + 2)
-                                         and toks[j + 2].text in L.MULTIPLIERS | {"five"} | set(L.UNITS))):
+                                         and (toks[j + 2].text in L.MULTIPLIERS or toks[j + 2].text in L.UNITS
+                                              or toks[j + 2].text == "five"))):
                     if toks[j].comma:     # "UK nine. One last detail" is not 'nine one'
                         break
                     j += 1

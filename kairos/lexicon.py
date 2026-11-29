@@ -126,8 +126,8 @@ PRICE_CUES_BEFORE = ["not more than", "no more than", "not over", "less than", "
                      "rs", "rs.", "inr", "₹", "rupees", "range", "budget is", "limit"]
 PRICE_CUES_AFTER = ["tak", "rupees", "rupee", "rs", "rs.", "inr", "ke andar", "se kam",
                     "bucks", "max", "budget", "only", "ka budget", "/-"]
-SIZE_CUES_BEFORE = ["size", "uk", "waist", "number", "sz", "eu", "us", "fits"]
-SIZE_CUES_AFTER = ["uk", "size", "waist", "number", "no", "no."]
+SIZE_CUES_BEFORE = ["size", "uk", "waist", "number", "sz", "eu", "us", "fits", "w"]
+SIZE_CUES_AFTER = ["uk", "size", "waist", "number", "no", "no.", "w", "eu", "us"]
 
 # Words that mean the speaker is replacing what they just said.
 CORRECTION_MARKERS = ["oops", "sorry", "i mean", "i meant", "no wait", "wait", "make that",

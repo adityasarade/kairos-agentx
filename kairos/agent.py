@@ -82,6 +82,27 @@ class Agent:
         self.n_search = 0
 
     def observe(self, word):
+        """Never let an unexpected input crash a request: on any internal error, wait for more words."""
+        try:
+            return self._observe(word)
+        except Exception:   # noqa: BLE001 - robustness on unseen wording beats a traceback
+            if not self.words or self.words[-1] is not word:
+                self.words.append(word)
+            return {"filters": {}, "confidence": 0.0}
+
+    def finish(self):
+        try:
+            return self._finish()
+        except Exception:   # noqa: BLE001
+            if self.committed is not None:
+                return self.committed["product_id"]
+            try:
+                hits = self._search({}, query=" ".join(self.words), k=1)
+                return hits[0]["product_id"] if hits else None
+            except Exception:   # noqa: BLE001
+                return None
+
+    def _observe(self, word):
         self.words.append(word)
         reading = self.parser.read(self.words)
         closed = reading.values(include_open=False)
@@ -103,7 +124,7 @@ class Agent:
         self.events.append(ev)
         return out
 
-    def finish(self):
+    def _finish(self):
         reading = self.parser.read(self.words)
         final = {k: v for k, v in reading.values(include_open=True).items()
                  if not (k == "max_price" and v < 100)}

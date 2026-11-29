@@ -7,880 +7,994 @@
 <style>
 :root {
   color-scheme: dark;
-  --page: #0b1215;
-  --surface: #131e23;
-  --raised: #19272d;
-  --border: #2a3b43;
-  --ink: #f0f6f4;
-  --muted: #a5b8bd;
-  --mint: #a2f3c8;
-  --mint-bg: #1a382e;
-  --blue: #a8caff;
-  --amber: #ffd28f;
-  --red: #ffb2a8;
-  --dark-ink: #092318;
+  --page: #141519;
+  --panel: #1c1d23;
+  --raised: #24262e;
+  --hero: #252537;
+  --line: #343640;
+  --ink: #f4f3f8;
+  --muted: #afb0c0;
+  --accent: #d1efa4;
+  --accent-ink: #202911;
+  --accent-wash: #293329;
+  --lilac: #c3b8fc;
+  --amber: #ffc48f;
+  --danger: #ffaaa9;
+  --shadow: #09090d4d;
   --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --page: #e9f0ed;
-  --surface: #fcfffd;
-  --raised: #edf5f0;
-  --border: #c7d9d0;
-  --ink: #132820;
-  --muted: #4d655c;
-  --mint: #146446;
-  --mint-bg: #e0f4e8;
-  --blue: #305e99;
-  --amber: #865312;
-  --red: #a03931;
-  --dark-ink: #fff;
+  --page: #eeeef2;
+  --panel: #fbfafc;
+  --raised: #eeedf4;
+  --hero: #e8e2f8;
+  --line: #dcd9e6;
+  --ink: #242331;
+  --muted: #56576c;
+  --accent: #44641f;
+  --accent-ink: #fff;
+  --accent-wash: #e8f1db;
+  --lilac: #6452a0;
+  --amber: #8e470e;
+  --danger: #a63141;
+  --shadow: #28234112;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   margin: 0;
-  background: radial-gradient(ellipse at 37% -38%, var(--mint-bg), transparent 64%), var(--page);
+  overflow: hidden;
+  background: var(--page);
   color: var(--ink);
-  font: 14px/1.35 system-ui, -apple-system, sans-serif;
+  font: 14px/1.4 system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  transition: background-color .24s, color .24s;
 }
-[hidden] { display: none !important; }
-h1, h2, h3, p, ol { margin: 0; }
-button, input, select { font: inherit; }
-button, select, input[type="range"] { cursor: pointer; }
-button:disabled { cursor: not-allowed; opacity: .56; }
-:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+h1, h2, h3, p, dl, dd, ol, figure { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+button, select, input[type="range"], summary { cursor: pointer; }
+button:disabled, select:disabled { cursor: not-allowed; opacity: .55; }
+:focus-visible { outline: 2px solid var(--lilac); outline-offset: 3px; }
 .shell {
-  width: min(100%, 1440px);
+  --gap: 24px;
+  --pad: 24px;
+  max-width: 1728px;
   height: 100vh;
   height: 100dvh;
-  margin: auto;
-  padding: 17px 24px 14px;
+  margin-inline: auto;
+  padding: 32px var(--pad) 16px;
   display: grid;
-  grid-template-rows: 42px auto minmax(0, 1fr) 28px;
-  gap: 12px;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: var(--gap);
 }
-header, .brand, .header-controls, .panel-head, .sample-row, .status, .risk-values, .result-strip {
+.topbar, .brand, .toolbar, .panel-head, .actions, .input-row, .search-top, .result, .stats {
   display: flex;
   align-items: center;
+  gap: 8px;
 }
-header, .panel-head { justify-content: space-between; gap: 12px; }
-.brand { gap: 12px; }
-.wordmark { font-size: 29px; font-weight: 800; letter-spacing: -.065em; }
+.topbar, .panel-head, .search-top { justify-content: space-between; }
+.brand { gap: 16px; }
+.brand h1 { font-size: 32px; letter-spacing: -.07em; line-height: 1; }
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 33px;
-  height: 33px;
-  border-radius: 10px;
-  background: var(--mint);
-  color: var(--dark-ink);
+  width: 40px;
+  height: 40px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 12px;
 }
 .brand-mark::after {
   content: "";
-  width: 19px;
-  height: 19px;
+  width: 24px;
+  height: 24px;
   background: currentColor;
-  clip-path: polygon(0 45%, 24% 45%, 39% 7%, 57% 68%, 69% 45%, 100% 45%, 100% 56%, 75% 56%, 55% 95%, 38% 35%, 31% 56%, 0 56%);
+  clip-path: polygon(43% 0, 56% 0, 56% 43%, 100% 43%, 100% 56%, 56% 56%, 56% 100%, 43% 100%, 43% 56%, 0 56%, 0 43%, 43% 43%);
+  transform: rotate(45deg);
 }
-.brand p { color: var(--muted); border-left: 1px solid var(--border); padding-left: 12px; }
-.header-controls { gap: 17px; color: var(--muted); }
-.speed { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 12px; }
-.speed input { width: 75px; accent-color: var(--mint); }
-.speed output { min-width: 3.5em; font: 12px var(--mono); }
-.secondary, select {
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  color: var(--ink);
+.brand p { color: var(--muted); border-left: 1px solid var(--line); padding-left: 16px; }
+.toolbar { gap: 16px; }
+.speed { display: flex; align-items: center; gap: 8px; color: var(--muted); white-space: nowrap; font-size: 12px; }
+.speed input { width: 80px; accent-color: var(--accent); }
+.speed output { width: 5ch; font: 12px var(--mono); color: var(--ink); }
+.control, select {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
   background: var(--raised);
-  padding: 6px 10px;
   font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: background-color .24s, color .24s, box-shadow .24s;
 }
-.secondary:hover, select:hover { border-color: var(--mint); }
+.control:hover:not(:disabled), select:hover:not(:disabled) { background: var(--line); }
 .panel {
   min-width: 0;
   min-height: 0;
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  background: var(--surface);
+  padding: var(--pad);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px var(--shadow);
+  transition: background-color .24s;
 }
 .capture {
   display: grid;
-  grid-template-columns: 1.12fr 1fr;
-  background: linear-gradient(115deg, var(--mint-bg), var(--surface) 45%);
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: var(--gap);
+  background: linear-gradient(115deg, var(--hero), var(--panel) 68%);
 }
-.capture-controls { padding: 13px 16px; }
-.entry { display: flex; align-items: center; gap: 14px; }
+h2 { font-size: 21px; line-height: 1.2; letter-spacing: -.035em; }
+.capture label { display: block; font-size: clamp(23px, 2vw, 32px); font-weight: 700; line-height: 1.15; letter-spacing: -.04em; margin-bottom: 16px; }
+.input-row input {
+  min-width: 0;
+  flex: 1;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--page);
+  padding: 0 12px;
+}
+.input-row input::placeholder { color: var(--muted); }
+.input-row .control { height: 40px; }
+.primary { background: var(--accent); color: var(--accent-ink); padding-inline: 16px; }
+.primary:hover:not(:disabled) { color: var(--ink); box-shadow: inset 0 0 0 1px var(--accent); }
 .mic {
   position: relative;
-  width: 72px;
-  height: 72px;
   flex: none;
-  border: 1px solid var(--mint);
-  border-radius: 50%;
-  background: var(--mint);
-  color: var(--dark-ink);
-  box-shadow: 0 0 0 5px var(--mint-bg);
+  width: 40px;
+  padding: 0;
+  color: var(--lilac);
 }
-.mic:hover:not(:disabled) { filter: brightness(1.1); }
-.mic[aria-pressed="true"] { animation: listening 1.65s ease-out infinite; }
-@keyframes listening {
-  55%, 100% { box-shadow: 0 0 0 11px transparent; }
-}
-.mic-icon { position: absolute; inset: 18px 19px; }
-.mic-icon::before, .mic-icon::after {
-  content: "";
+.mic-icon, .mic-icon::before, .mic-icon::after {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
 }
-.mic-icon::before { top: 1px; width: 10px; height: 19px; border: 2px solid; border-radius: 9px; }
-.mic-icon::after { top: 13px; width: 22px; height: 14px; border: 2px solid; border-top: 0; border-radius: 0 0 14px 14px; }
-.mic-icon i { position: absolute; left: calc(50% - 1px); top: 28px; width: 2px; height: 6px; background: currentColor; }
-.mic[aria-pressed="true"] .mic-icon { inset: 25px; border-radius: 4px; background: currentColor; }
-.mic[aria-pressed="true"] .mic-icon > i,
-.mic[aria-pressed="true"] .mic-icon::before,
-.mic[aria-pressed="true"] .mic-icon::after { display: none; }
-.entry form { flex: 1; min-width: 0; }
-.entry label { display: block; margin-bottom: 6px; font-size: 20px; letter-spacing: -.035em; font-weight: 700; }
-.input-row { display: flex; gap: 6px; }
-.input-row input {
-  width: 100%;
+.mic-icon { top: 10px; width: 8px; height: 13px; border: 2px solid; border-radius: 8px; }
+.mic-icon::before { content: ""; top: 4px; width: 12px; height: 10px; border: 2px solid; border-top: 0; border-radius: 0 0 8px 8px; }
+.mic-icon::after { content: ""; top: 14px; width: 2px; height: 4px; background: currentColor; }
+.mic[aria-pressed="true"] { background: var(--lilac); color: var(--panel); }
+.mic[aria-pressed="true"] .mic-icon { top: 14px; width: 12px; height: 12px; border-radius: 2px; background: currentColor; }
+.mic[aria-pressed="true"] .mic-icon::before, .mic[aria-pressed="true"] .mic-icon::after { display: none; }
+.actions { margin-top: 8px; }
+.actions select { width: min(176px, 40%); }
+.transcript {
   min-width: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
   background: var(--page);
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  color: var(--ink);
-  padding: 8px 10px;
 }
-.input-row input::placeholder { color: var(--muted); }
-.input-row button { padding: 7px 13px; font-weight: 700; }
-.sample-row { gap: 7px; margin: 11px 0 0 86px; }
-.sample-row select { max-width: 138px; }
-.transcript { min-width: 0; padding: 13px 16px; border-left: 1px solid var(--border); }
-.eyebrow { color: var(--muted); font: 700 11px/1.25 var(--mono); letter-spacing: .085em; text-transform: uppercase; }
-.status { gap: 6px; color: var(--muted); font: 650 11px var(--mono); white-space: nowrap; }
-.status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.status[data-live="true"] { color: var(--mint); }
-.status[data-live="true"]::before { box-shadow: 0 0 0 3px var(--mint-bg); }
-.transcript-body { position: relative; margin-top: 9px; height: 78px; }
-.empty-transcript { color: var(--muted); font-size: 14px; padding-top: 4px; }
-#words { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px; max-height: 100%; overflow: auto; scrollbar-width: thin; padding: 2px; }
+.transcript h2 { font-size: 15px; letter-spacing: 0; }
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  white-space: nowrap;
+  font: 600 11px var(--mono);
+}
+.status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.status[data-state="live"], .status[data-state="complete"] { color: var(--accent); }
+.status[data-state="live"]::before { box-shadow: 0 0 0 4px var(--accent-wash); }
+.status[data-state="error"] { color: var(--danger); }
+.transcript-body { min-height: 0; height: 72px; overflow: auto; }
+.subtle, .empty-text { color: var(--muted); font-size: 12px; }
+.empty-text { padding-top: 8px; }
+#words { display: flex; flex-wrap: wrap; gap: 4px; }
 .word {
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  padding: 2px 5px;
+  border-radius: 4px;
   background: var(--raised);
-  padding: 3px 7px;
-  font-size: 15px;
-  font-weight: 620;
-  animation: arrive .2s ease-out both;
+  overflow-wrap: anywhere;
+  animation: arrive .24s ease-out both;
 }
-.word.current { border-color: var(--mint); }
-.word.correction { color: var(--amber); border-color: var(--amber); }
-.word.late { color: var(--blue); border-color: var(--blue); }
-.word.after { color: var(--muted); border-style: dashed; }
-.word.commit { background: var(--mint); color: var(--dark-ink); border-color: var(--mint); }
-#notice { color: var(--amber); font-size: 12px; margin-top: 5px; }
+.word.current { background: var(--hero); box-shadow: inset 0 -2px var(--lilac); }
+.word.correction { color: var(--amber); }
+.word.late { color: var(--lilac); }
+.word.commit { color: var(--accent-ink); background: var(--accent); box-shadow: none; font-weight: 700; }
+#notice { color: var(--amber); font-size: 12px; }
 .workspace {
-  display: grid;
-  grid-template-columns: minmax(244px, .84fr) minmax(365px, 1.48fr) minmax(270px, 1fr);
-  gap: 12px;
   min-height: 0;
-}
-.side { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; min-height: 0; }
-.risk, .filters, .catalogue, .reasoning { padding: 13px 14px; }
-h2 { font-size: 18px; letter-spacing: -.034em; line-height: 1.2; }
-.risk-values { margin-top: 13px; justify-content: space-between; gap: 6px; }
-.risk-values b { display: block; font: 650 19px var(--mono); letter-spacing: -.06em; }
-.risk-values span { color: var(--muted); font-size: 11px; }
-.risk-values p:last-child { text-align: right; }
-.risk[data-low="true"] #risk-number { color: var(--mint); }
-.risk-track {
-  position: relative;
-  height: 9px;
-  margin: 12px 0 7px;
-  border-radius: 5px;
-  background: var(--raised);
-  border: 1px solid var(--border);
-}
-#risk-fill {
-  height: 100%;
-  width: 0%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #51c591, #e0ab62 65%, #e48579);
-  transition: width .23s ease;
-}
-#risk-line { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); transition: left .23s ease; }
-#risk-caption { color: var(--muted); min-height: 15px; font-size: 11px; }
-.filters { display: flex; flex-direction: column; }
-#slots { list-style: none; margin: 6px 0 0; padding: 0; overflow: auto; scrollbar-width: thin; }
-.slot { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 6px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--border); }
-.slot:last-child { border-bottom: 0; }
-.slot-label { font-size: 12px; color: var(--muted); }
-.slot-value { font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
-.slot-value.open { color: var(--blue); }
-.slot-old { color: var(--red); font-size: 11px; margin-left: 6px; }
-.catalogue, .reasoning { display: flex; flex-direction: column; }
-.catalogue-head { align-items: flex-end; }
-#matching-count { font: 650 33px/.95 var(--mono); letter-spacing: -.08em; white-space: nowrap; }
-#matching-count[data-unique="true"] { color: var(--mint); }
-#matching-caption { color: var(--muted); font-size: 12px; margin-top: 5px; }
-.count-track { height: 3px; border-radius: 4px; background: var(--border); margin: 11px 0; flex: none; overflow: hidden; }
-#count-fill { height: 100%; width: 100%; background: var(--mint); border-radius: inherit; transition: width .26s ease; }
-#product-list {
-  position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(248px, .92fr) minmax(0, 2.35fr) minmax(258px, 1fr);
+  gap: var(--gap);
+}
+.filters, .catalogue, .search { display: flex; flex-direction: column; }
+.rail-body, .search-log, #product-list { min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#slots { display: grid; gap: 4px; margin-block: 12px; }
+.slot { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: baseline; gap: 8px; }
+.slot dt { font-size: 12px; color: var(--muted); }
+.slot dd { font-weight: 620; overflow-wrap: anywhere; }
+.slot dd.open { color: var(--lilac); }
+.slot s { margin-left: 6px; color: var(--amber); font-size: 11px; font-weight: 400; }
+.technical { border-top: 1px solid var(--line); padding-top: 12px; }
+.technical > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 680;
+  list-style: none;
+}
+summary::-webkit-details-marker { display: none; }
+.technical > summary::after { content: "+"; color: var(--lilac); font: 16px/1 var(--mono); }
+.technical[open] > summary::after { content: "−"; }
+.feature { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.feature dt { color: var(--muted); font-size: 11px; }
+.feature code { color: var(--lilac); font-size: 11px; overflow-wrap: anywhere; }
+.gate-values { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+.gate-values > div { border-radius: 8px; background: var(--raised); padding: 8px; min-width: 0; }
+.gate-values dt { color: var(--muted); font: 11px var(--mono); }
+.gate-values dd { margin-top: 4px; }
+.gate-values strong { font-size: 22px; font-weight: 680; letter-spacing: -.04em; line-height: 1; }
+.gate-values small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
+#gate-message { min-height: 16px; margin-top: 4px; }
+.charts { display: grid; gap: 8px; margin-top: 8px; }
+.chart figcaption { display: flex; justify-content: space-between; gap: 4px; font-size: 11px; color: var(--muted); }
+.chart canvas { display: block; width: 100%; height: 24px; }
+.legend { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.legend::before { content: ""; width: 8px; height: 2px; background: var(--lilac); }
+.legend.line::before { background: var(--accent); }
+#mentions-heading { margin-top: 8px; font-size: 11px; color: var(--muted); font-weight: 650; }
+.mentions { display: flex; flex-wrap: wrap; padding: 0; gap: 4px; margin-top: 4px; list-style: none; }
+.mentions li { background: var(--raised); padding: 2px 5px; border-radius: 4px; font-size: 10px; overflow-wrap: anywhere; }
+.mentions .flag { color: var(--lilac); }
+.mentions .previous { color: var(--muted); }
+.count { color: var(--accent); font-size: 26px; font-weight: 740; letter-spacing: -.045em; white-space: nowrap; }
+.count-track { height: 2px; margin: 12px 0 16px; border-radius: 4px; overflow: hidden; background: var(--line); flex: none; }
+#count-fill { height: 100%; background: var(--accent); transition: width .24s ease; }
+#product-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: min-content;
   align-content: start;
-  gap: 7px;
+  gap: 8px;
+  margin: -4px;
+  padding: 4px;
+  position: relative;
   flex: 1;
-  min-height: 0;
-  overflow: auto;
-  scrollbar-width: thin;
 }
 .empty-products {
   grid-column: 1 / -1;
-  align-self: stretch;
-  min-height: 190px;
-  margin-top: 2px;
+  min-height: 160px;
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 12px;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
   color: var(--muted);
-  border: 1px dashed var(--border);
-  border-radius: 10px;
 }
-.shelves {
-  width: 51px;
-  height: 33px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-  opacity: .8;
-}
-.shelves i { border: 1px solid var(--muted); border-radius: 3px; }
-.product {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  grid-template-areas: "swatch info" ". price";
-  align-content: start;
-  column-gap: 7px;
-  row-gap: 3px;
-  padding: 9px;
-  min-height: 88px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--raised);
-}
-.swatch {
-  grid-area: swatch;
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  border: 1px solid #ffffff55;
-  box-shadow: 0 0 0 1px #00000022;
-  background: linear-gradient(145deg, #ffffff45, transparent 55%), var(--swatch, var(--border));
-}
-.product-info { grid-area: info; min-width: 0; }
-.product h3 {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  font-size: 14px;
-  line-height: 1.2;
-}
-.product-info p { color: var(--muted); margin-top: 4px; font-size: 11px; overflow-wrap: anywhere; }
-.price { grid-area: price; font: 650 13px var(--mono); }
-.product.selected {
-  grid-template-columns: 41px minmax(0, 1fr);
-  grid-template-areas: "badge badge" "swatch info" ". price";
-  grid-column: 1 / -1;
-  gap: 10px 11px;
-  padding: 13px;
-  border-color: var(--mint);
-  background: var(--mint-bg);
-}
-.product.selected .swatch { width: 39px; height: 39px; border-radius: 9px; }
-.product.selected h3 { font-size: 19px; }
-.product.selected .product-info p { font-size: 12px; }
-.product.selected .price { font-size: 15px; }
-.product-badge {
-  grid-area: badge;
-  justify-self: start;
-  background: var(--mint);
-  color: var(--dark-ink);
-  border-radius: 5px;
-  padding: 4px 7px;
-  font: 750 11px var(--mono);
-}
-.result-strip {
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  border-top: 1px solid var(--border);
-  min-height: 24px;
-  margin-top: 8px;
-  padding-top: 7px;
-  color: var(--muted);
-  font-size: 11px;
-}
-.result-strip .good { color: var(--mint); }
-.result-strip .bad { color: var(--red); }
-.reasoning .panel-head { margin-bottom: 9px; }
-#search-count { white-space: nowrap; color: var(--muted); font: 650 11px var(--mono); }
-#timeline { list-style: none; padding: 0 4px 0 0; margin: 0; min-height: 0; overflow: auto; overflow-anchor: none; scrollbar-width: thin; }
-#empty-timeline { color: var(--muted); font-size: 13px; padding-top: 9px; }
-.event {
+.empty-mark {
+  display: block;
+  width: 48px;
+  height: 48px;
   position: relative;
-  margin-left: 4px;
-  padding: 5px 4px 8px 13px;
-  border-left: 1px solid var(--border);
-  animation: arrive .18s ease-out both;
-}
-.event::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  position: absolute;
-  left: -4px;
-  top: 11px;
+  border: 1px solid var(--line);
   border-radius: 50%;
-  background: var(--muted);
 }
-.event[data-kind="commit"]::before, .event[data-kind="finish"]::before { background: var(--mint); }
-.event[data-kind="correction"]::before { background: var(--amber); }
-.event h3 { font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
-.event h3 span { display: inline-block; min-width: 25px; margin-right: 4px; color: var(--muted); font: 10px var(--mono); }
-.event p { font-size: 12px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
-.event[data-kind="commit"] .decision { color: var(--mint); font-weight: 750; }
-.event[data-kind="correction"] .decision { color: var(--amber); }
-@keyframes arrive { from { opacity: 0; transform: translateY(5px); } }
-footer { display: flex; align-items: center; }
-#stats { display: flex; gap: 6px 22px; align-items: center; flex-wrap: wrap; color: var(--muted); font: 11px var(--mono); }
-#stats b { color: var(--ink); font-weight: 700; }
-#stats span:last-child b { color: var(--mint); }
-@media (min-width: 1000px) and (min-height: 650px) { body { overflow: hidden; } }
-@media (max-width: 999px), (max-height: 649px) {
-  .shell { height: auto; min-height: 100dvh; grid-template-rows: auto auto 1fr auto; }
-  .workspace { grid-template-columns: minmax(220px, 1fr) minmax(0, 1.65fr); }
-  .reasoning { grid-column: 1 / -1; max-height: 320px; }
-  .catalogue { min-height: 405px; }
-  .sample-row { margin-left: 0; flex-wrap: wrap; }
+.empty-mark::before, .empty-mark::after { content: ""; position: absolute; inset: 8px; border: 1px solid var(--lilac); opacity: .5; border-radius: 50%; }
+.empty-mark::after { inset: 16px; background: var(--lilac); opacity: .85; }
+.product {
+  min-width: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--raised);
+  transition: background-color .24s, box-shadow .24s;
 }
-@media (max-width: 660px) {
-  .shell { padding: 12px; }
+.product-image {
+  height: clamp(70px, 13vh, 144px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 38% 0%, color-mix(in srgb, var(--tint) 58%, var(--lilac)), transparent 90%),
+              color-mix(in srgb, var(--tint) 48%, var(--raised));
+}
+.product-image::before {
+  content: "";
+  position: absolute;
+  width: 110px;
+  aspect-ratio: 1;
+  transform: rotate(-32deg) scaleY(.55);
+  border: 1px solid #ffffff38;
+  border-radius: 50%;
+  box-shadow: 0 0 0 12px #ffffff12, 0 0 0 24px #ffffff0c;
+}
+.image-label { color: #fff; text-shadow: 0 1px 8px #0009; font: 650 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; text-align: center; }
+.product-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.product-info { min-width: 0; padding: 8px; }
+.product h3 {
+  font-size: 13px;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.product-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; color: var(--muted); margin-top: 4px; font-size: 11px; }
+.swatch { width: 8px; height: 8px; border-radius: 50%; background: var(--tint); box-shadow: 0 0 0 1px var(--muted); flex: none; }
+.price { display: block; margin-top: 4px; font-size: 13px; }
+.product.featured { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: stretch; }
+.product.featured .product-image { height: auto; min-height: clamp(116px, 23vh, 260px); }
+.product.featured .product-info { padding: 16px; align-self: center; }
+.product.featured h3 { font-size: clamp(16px, 1.6vw, 27px); letter-spacing: -.03em; }
+.product.featured .product-meta, .product.featured .price { margin-top: 8px; }
+.product.featured .price { font-size: 18px; }
+.product.committed { background: var(--accent-wash); box-shadow: inset 0 0 0 1px var(--accent), 0 0 24px color-mix(in srgb, var(--accent) 25%, transparent); }
+.product-badge { color: var(--muted); font: 650 11px/1.4 var(--mono); margin-bottom: 8px; }
+.committed .product-badge { color: var(--accent); }
+.result { margin-top: 8px; padding-top: 8px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
+.result .good { color: var(--accent); }
+.result .bad { color: var(--danger); }
+.search-count { color: var(--lilac); font: 12px var(--mono); white-space: nowrap; }
+.search-status { margin-block: 8px; color: var(--accent); font-size: 12px; overflow-wrap: anywhere; }
+.search-status[data-mode="no_search"] { color: var(--muted); }
+.search-log { display: grid; align-content: start; gap: 8px; padding: 0; list-style: none; }
+.search-log .empty-text { padding: 12px 0; }
+.search-entry { background: var(--raised); border-radius: 8px; padding: 12px; animation: arrive .24s ease-out both; min-width: 0; }
+.search-top h3 { font-size: 13px; }
+.search-top span { color: var(--muted); white-space: nowrap; font: 11px var(--mono); }
+.search-entry p { color: var(--muted); overflow-wrap: anywhere; font-size: 11px; }
+.search-filters { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+.search-filters span { color: var(--ink); background: var(--panel); padding: 2px 5px; border-radius: 4px; font-size: 11px; overflow-wrap: anywhere; }
+.search-hits { margin-top: 8px; display: grid; gap: 8px; }
+.hit { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 8px; }
+.hit .product-image { height: 32px; border-radius: 4px; }
+.hit .product-image::before { width: 24px; box-shadow: none; }
+.hit strong { display: block; font-size: 11px; overflow-wrap: anywhere; }
+.stats { gap: 24px; min-height: 16px; flex-wrap: wrap; color: var(--muted); font-size: 11px; }
+.stats b { color: var(--ink); font-weight: 650; }
+@keyframes arrive { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (min-height: 900px) {
+  .shell { --gap: 24px; --pad: 24px; padding-top: 40px; }
+  .chart canvas { height: 40px; }
+  #slots { gap: 8px; margin-block: 16px; }
+  .technical { padding-top: 16px; }
+  .charts { gap: 16px; }
+  .transcript-body { height: 88px; }
+  #product-list { gap: 16px; }
+  .product-info { padding: 16px; }
+  .product h3 { font-size: 15px; }
+  .empty-products { min-height: 280px; }
+}
+@media (max-height: 800px) {
+  .shell { --gap: 16px; --pad: 16px; padding-top: 16px; }
+  .capture label { margin-bottom: 8px; }
+  .transcript-body { height: 64px; }
+  h2 { font-size: 18px; }
+  .count-track { margin-block: 8px 12px; }
+}
+@media (max-width: 990px) {
+  .workspace { grid-template-columns: minmax(216px, 1fr) minmax(0, 1.55fr) minmax(224px, 1fr); }
+  #product-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .brand p { display: none; }
+}
+@media (max-width: 760px) {
+  body { overflow: auto; }
+  .shell { height: auto; grid-template-rows: auto; --gap: 16px; --pad: 16px; }
   .capture, .workspace { grid-template-columns: minmax(0, 1fr); }
-  .transcript { border-left: 0; border-top: 1px solid var(--border); }
-  .brand p, .speed { display: none; }
-  .entry label { font-size: 17px; }
+  .workspace { grid-template-areas: "catalogue" "search" "filters"; }
+  .catalogue { grid-area: catalogue; }
+  .search { grid-area: search; }
+  .filters { grid-area: filters; }
+  .search-log { max-height: 320px; }
+  .actions { flex-wrap: wrap; }
+  .speed input { width: 48px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 </style>
 </head>
 <body>
 <main class="shell">
-  <header>
+  <header class="topbar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
-      <h1 class="wordmark">Kairos</h1>
+      <h1>Kairos</h1>
       <p>Anticipatory shopping agent</p>
     </div>
-    <div class="header-controls">
+    <div class="toolbar">
       <label class="speed">Replay speed <input id="speed" type="range" min=".5" max="3" step=".25" value="1"><output id="speed-value" for="speed">1×</output></label>
-      <button type="button" class="secondary" id="theme">Light mode</button>
+      <button type="button" class="control" id="theme">Light mode</button>
     </div>
   </header>
 
   <section class="panel capture" aria-label="Shopping request">
-    <div class="capture-controls">
-      <div class="entry">
-        <button type="button" class="mic" id="mic" title="Start voice input (English, India)" aria-label="Start voice input" aria-pressed="false"><span class="mic-icon" aria-hidden="true"><i></i></span></button>
-        <form id="request">
-          <label for="query">Tell Kairos what you need</label>
-          <div class="input-row">
-            <input type="text" id="query" placeholder="Speak or type a shopping request" autocomplete="off" required>
-            <button class="secondary" type="submit">Replay</button>
-          </div>
-        </form>
+    <form id="request">
+      <label for="query">What are you looking for?</label>
+      <div class="input-row">
+        <button type="button" class="control mic" id="mic" title="Start voice input (English, India)" aria-label="Start voice input" aria-pressed="false"><span class="mic-icon" aria-hidden="true"></span></button>
+        <input id="query" type="text" placeholder="Type or speak a shopping request" autocomplete="off" aria-describedby="input-hint" required>
+        <button type="submit" class="control primary">Finish</button>
       </div>
-      <div class="sample-row">
-        <button class="secondary" type="button" data-sample="dev-0017" disabled>Try a correction</button>
-        <button class="secondary" type="button" data-sample="dev-0002" disabled>Try an early commit</button>
-        <select id="samples" aria-label="More demo samples" disabled><option value="">More samples</option></select>
+      <div class="actions">
+        <button type="button" class="control" data-sample="dev-0002" disabled>Early commit</button>
+        <button type="button" class="control" data-sample="dev-0041" disabled>Correction</button>
+        <select id="samples" aria-label="Replay a sample" disabled><option value="">More samples</option></select>
       </div>
-    </div>
+    </form>
     <section class="transcript" aria-labelledby="transcript-title">
       <div class="panel-head">
-        <h2 class="eyebrow" id="transcript-title">Shopper transcript</h2>
-        <span class="status" id="status" role="status">Ready</span>
+        <h2 id="transcript-title">Shopper transcript</h2>
+        <span id="status" class="status" role="status">Ready</span>
       </div>
       <div class="transcript-body">
-        <p class="empty-transcript" id="empty-transcript">Press the mic and start speaking.</p>
-        <div id="words" aria-label="Words heard"></div>
+        <p id="input-hint" class="empty-text">Add a space to send a word. Press Enter to finish.</p>
+        <div id="words" aria-label="Words received"></div>
       </div>
       <p id="notice" role="alert" hidden></p>
     </section>
   </section>
 
   <div class="workspace">
-    <div class="side">
-      <section class="panel risk" aria-labelledby="risk-title">
-        <h2 id="risk-title">Commit risk</h2>
-        <div class="risk-values">
-          <p><b id="risk-number">—</b><span>P(wrong)</span></p>
-          <p><b id="line-number">—</b><span>Commit line</span></p>
-        </div>
-        <div class="risk-track" aria-hidden="true"><div id="risk-fill"></div><div id="risk-line" hidden></div></div>
-        <p id="risk-caption">Gate checks risk when one product remains.</p>
-      </section>
-      <section class="panel filters" aria-labelledby="filters-title">
-        <h2 id="filters-title">Understood filters</h2>
-        <ol id="slots"></ol>
-      </section>
-    </div>
+    <section class="panel filters" aria-labelledby="filters-title">
+      <h2 id="filters-title">Understood filters</h2>
+      <div class="rail-body">
+        <dl id="slots"></dl>
+        <details class="technical" open>
+          <summary>Under the hood</summary>
+          <dl class="feature"><dt>Gate feature key</dt><dd><code id="gate-key">—</code></dd></dl>
+          <dl class="gate-values">
+            <div><dt>Beta P(wrong)</dt><dd><strong id="risk-number">—</strong><small id="risk-detail">From gate.json</small></dd></div>
+            <div><dt>Commit line</dt><dd><strong id="line-number">—</strong><small id="line-detail">λ × rem / (t + rem)</small></dd></div>
+          </dl>
+          <p class="subtle" id="gate-message"></p>
+          <div class="charts">
+            <figure class="chart">
+              <figcaption><span>Candidates · log scale</span><span id="chart-count">—</span></figcaption>
+              <canvas id="candidate-chart" role="img" aria-label="Candidates remaining by word, logarithmic scale"></canvas>
+            </figure>
+            <figure class="chart">
+              <figcaption><span class="legend">P(wrong)</span><span class="legend line">Commit line</span><span title="Square-root scale">√ scale</span></figcaption>
+              <canvas id="risk-chart" role="img" aria-label="Effective risk and commit line by word, square-root scale"></canvas>
+            </figure>
+          </div>
+          <h3 id="mentions-heading">Parsed mentions</h3>
+          <ul id="mentions" class="mentions" aria-labelledby="mentions-heading"></ul>
+        </details>
+      </div>
+    </section>
     <section class="panel catalogue" aria-labelledby="catalogue-title">
-      <div class="panel-head catalogue-head">
-        <div><h2 id="catalogue-title">Matching products</h2><p id="matching-caption">Catalogue items</p></div>
-        <b id="matching-count">1,074</b>
+      <div class="panel-head">
+        <div><h2 id="catalogue-title">Matching products</h2><p class="subtle" id="matching-caption">Catalogue items</p></div>
+        <b class="count" id="matching-count">1,074</b>
       </div>
       <div class="count-track" aria-hidden="true"><div id="count-fill"></div></div>
       <div id="product-list">
-        <div class="empty-products" id="empty-products"><span class="shelves" aria-hidden="true"><i></i><i></i><i></i></span><p id="product-message">Matches appear with the first word.</p></div>
+        <div class="empty-products" id="empty-products"><span class="empty-mark" aria-hidden="true"></span><p id="product-message">Matches appear with the first word.</p></div>
       </div>
-      <div class="result-strip" id="result" hidden></div>
+      <div class="result" id="result" hidden></div>
     </section>
-    <section class="panel reasoning" aria-labelledby="timeline-title">
-      <div class="panel-head"><h2 id="timeline-title">Reasoning timeline</h2><span id="search-count">0 searches</span></div>
-      <p id="empty-timeline">Each word adds a decision to the timeline.</p>
-      <ol id="timeline" aria-label="Decisions, newest first"></ol>
+    <section class="panel search" aria-labelledby="search-title">
+      <div class="panel-head"><h2 id="search-title">Live search</h2><span class="search-count" id="search-count">0 searches</span></div>
+      <p class="search-status" id="search-status" hidden></p>
+      <p class="empty-text" id="empty-search">Catalogue calls appear here when Kairos searches.</p>
+      <ol id="search-log" class="search-log" aria-label="Catalogue calls, newest first"></ol>
     </section>
   </div>
-  <footer><div id="stats" hidden></div></footer>
+  <footer class="stats" id="stats" aria-label="Development set results"></footer>
 </main>
-
 <script>
 "use strict";
 
 const $ = selector => document.querySelector(selector);
-const node = (tag, className, text) => {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  if (text != null) el.textContent = text;
-  return el;
+const el = (tag, css, text) => {
+  const item = document.createElement(tag);
+  if (css) item.className = css;
+  if (text != null) item.textContent = text;
+  return item;
 };
 const fields = { category: "Category", colour: "Colour", size: "Size", brand: "Brand", max_price: "Budget" };
 const number = new Intl.NumberFormat("en-IN");
 const rupees = value => "₹" + number.format(value);
-const filterValue = (key, value) => key === "max_price" ? "≤ " + rupees(value) : String(value);
+const filterValue = (field, value) => field === "max_price" ? "≤ " + rupees(value) : String(value);
 const percent = (value, digits = 1) => value == null ? "—" : (value * 100).toFixed(digits) + "%";
-const splitWords = text => text.trim().split(/\s+/).filter(Boolean);
-const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
-const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const speech = window.webkitSpeechRecognition || window.SpeechRecognition;
-let catalogueSize = 1074;
+const wordLabel = n => n + (n === 1 ? " word" : " words");
+const searchLabel = n => n + (n === 1 ? " search" : " searches");
+const wordsOf = text => text.match(/\S+/gu) ?? [];
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const query = $("#query");
+const transcript = $("#words");
+const tray = $("#product-list");
+const searchLog = $("#search-log");
+const missingImages = new Set();
 let visible = [];
-let latestCommit = null;
+let run = null;
+let final = null;
+let catalogueSize = 1074;
 let operation;
+let cardKey;
+let searchKey;
 
 const slots = Object.entries(fields).map(([key, label]) => {
-  const row = node("li", "slot");
-  const value = node("span", "slot-value");
-  const old = node("s", "slot-old");
-  const details = node("div");
-  details.append(value, old);
-  row.append(node("span", "slot-label", label), details);
+  const row = el("div", "slot");
+  const cell = el("dd");
+  const value = el("span");
+  const old = el("s");
+  cell.append(value, old);
+  row.append(el("dt", "", label), cell);
   $("#slots").append(row);
-  return { key, value, old };
+  return { key, cell, value, old };
 });
 
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   $("#theme").textContent = theme === "dark" ? "Light mode" : "Dark mode";
+  renderCharts();
 }
 try {
   const saved = localStorage.getItem("kairos-theme");
   if (saved === "dark" || saved === "light") setTheme(saved);
 } catch {}
 $("#theme").onclick = () => {
-  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  setTheme(next);
-  try { localStorage.setItem("kairos-theme", next); } catch {}
+  const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  setTheme(theme);
+  try { localStorage.setItem("kairos-theme", theme); } catch {}
 };
 $("#speed").oninput = () => { $("#speed-value").value = $("#speed").value + "×"; };
 
-function setStatus(text, live = false) {
+function setStatus(text, state = "") {
   $("#status").textContent = text;
-  $("#status").dataset.live = live;
+  $("#status").dataset.state = state;
 }
-function notify(message = "") {
+function notice(message = "") {
   $("#notice").textContent = message;
   $("#notice").hidden = !message;
 }
 function setMic(active) {
   const label = active ? "Stop voice input" : "Start voice input";
-  $("#mic").setAttribute("aria-pressed", active);
+  $("#mic").setAttribute("aria-pressed", String(active));
   $("#mic").setAttribute("aria-label", label);
-  $("#mic").title = label;
-}
-
-function riskComparison(event) {
-  if (event.gate_risk == null) return null;
-  const risk = event.gate_risk;
-  const line = event.gate_line;
-  let digits = 1;
-  while (risk !== line && percent(risk, digits) === percent(line, digits) && digits < 5) digits++;
-  const left = percent(risk, digits);
-  const right = percent(line, digits);
-  const operator = risk < line ? "<" : risk > line ? ">" : "=";
-  return { left, right, text: "Risk " + left + " " + operator + " " + right };
-}
-
-function renderRisk(event) {
-  const comparison = event && riskComparison(event);
-  const position = value => Math.max(0, Math.log(Math.max(value, .005) / .005) / Math.log(200) * 100);
-  $("#risk-number").textContent = comparison?.left ?? percent(event?.p_wrong);
-  $("#line-number").textContent = comparison?.right ?? "—";
-  $("#risk-fill").style.width = (event ? position(event.gate_risk ?? event.p_wrong) : 0) + "%";
-  $("#risk-line").hidden = !comparison;
-  if (comparison) $("#risk-line").style.left = position(event.gate_line) + "%";
-  $(".risk").dataset.low = event?.gate_passed === true;
-  let caption = "Gate checks risk when one product remains.";
-  if (event?.action === "commit") caption = "Risk cleared the gate. Kairos committed.";
-  else if (event?.correction) caption = "Holding while the correction comes through.";
-  else if (event?.commit_matches) caption = "Earlier commit still matches.";
-  else if (event?.gate_passed) caption = "Risk cleared the gate. Waiting for a result.";
-  else if (comparison) caption = "Risk must fall below the commit line.";
-  $("#risk-caption").textContent = caption;
+  $("#mic").title = active ? label : label + " (English, India)";
 }
 
 const colours = {
-  black: "#262c34", grey: "#838a91", gray: "#838a91", navy: "#203f6e", white: "#efede5",
-  olive: "#718051", green: "#42a87d", brown: "#956646", blue: "#4381cc", red: "#c24a50",
-  pink: "#e486a4", maroon: "#832e50", purple: "#9071b4", beige: "#c9b292",
-  silver: "#bdc5ca", gold: "#c4a35b", orange: "#df7c50", yellow: "#e1b748", cream: "#eee1c2"
+  black: "#292b35", grey: "#747983", gray: "#747983", navy: "#334475", white: "#d9d7d0",
+  olive: "#738052", green: "#40836c", brown: "#795646", blue: "#4574ac", red: "#b74e60",
+  pink: "#b66f93", maroon: "#7d3858", purple: "#7654a5", beige: "#aa927d", tan: "#ab8160",
+  silver: "#949eab", gold: "#ac834a", orange: "#b86842", yellow: "#c39b45", cream: "#cab894"
 };
+const tint = product => colours[product.colour.toLowerCase().split(" ")[0]] ?? "#666482";
+const slug = value => encodeURIComponent(value.toLowerCase().trim().replace(/\s+/gu, "-"));
 
-function makeCard(product) {
-  const card = node("article", "product");
+function productImage(product, thumbnail = false) {
+  const frame = el("div", "product-image");
+  frame.style.setProperty("--tint", tint(product));
+  frame.setAttribute("aria-hidden", "true");
+  if (!thumbnail) frame.append(el("span", "image-label", product.category));
+  const src = "/assets/products/" + slug(product.category) + "__" + slug(product.colour) + ".jpg";
+  if (!missingImages.has(src)) {
+    const img = el("img");
+    img.alt = "";
+    img.decoding = "async";
+    img.onerror = () => {
+      missingImages.add(src);
+      img.remove();
+    };
+    img.src = src;
+    frame.append(img);
+  }
+  return frame;
+}
+
+function productCard(product) {
+  const card = el("article", "product");
   card.dataset.id = product.product_id;
-  const swatch = node("span", "swatch");
+  const swatch = el("span", "swatch");
+  swatch.style.setProperty("--tint", tint(product));
   swatch.setAttribute("aria-hidden", "true");
-  swatch.style.setProperty("--swatch", colours[product.colour.toLowerCase().split(" ")[0]] ?? "#839f9f");
-  const info = node("div", "product-info");
-  info.append(node("h3", "", product.title), node("p", "", product.brand + " · " + product.colour + " · size " + product.size));
-  card.append(swatch, info, node("b", "price", rupees(product.price)), node("span", "product-badge"));
+  const meta = el("p", "product-meta");
+  meta.append(el("span", "", product.brand + " · "), swatch, el("span", "", product.colour + " · Size " + product.size));
+  const info = el("div", "product-info");
+  const badge = el("p", "product-badge");
+  badge.hidden = true;
+  info.append(badge, el("h3", "", product.title), meta, el("b", "price", rupees(product.price)));
+  card.append(productImage(product), info);
   return card;
 }
 
-let productKey;
-function renderCards(products, featured, badge, emptyMessage) {
-  const list = $("#product-list");
+function renderCards(products, featured, commit, badge) {
   const lineup = featured
     ? [featured, ...products.filter(product => product.product_id !== featured.product_id)].slice(0, 6)
     : products;
-  $("#empty-products").hidden = lineup.length > 0;
-  $("#product-message").textContent = emptyMessage;
-  const key = JSON.stringify([lineup.map(product => product.product_id), featured?.product_id, badge]);
-  if (key === productKey) return;
-  productKey = key;
+  $("#empty-products").hidden = !!lineup.length;
+  const key = JSON.stringify([lineup.map(product => product.product_id), featured?.product_id, commit, badge]);
+  if (key === cardKey) return;
+  cardKey = key;
 
-  const existing = new Map(Array.from(list.querySelectorAll(".product[data-id]"), card => [card.dataset.id, card]));
-  const oldRects = new Map(Array.from(existing, ([id, card]) => [id, card.getBoundingClientRect()]));
-  const bounds = list.getBoundingClientRect();
-  const keep = new Set(lineup.map(product => product.product_id));
+  const existing = new Map([...tray.querySelectorAll(".product[data-id]")].map(card => [card.dataset.id, card]));
+  const nextIds = new Set(lineup.map(product => product.product_id));
+  const before = new Map([...existing].map(([id, card]) => [id, card.getBoundingClientRect()]));
+  const bounds = tray.getBoundingClientRect();
   for (const [id, card] of existing) {
-    if (keep.has(id)) continue;
-    if (!reduceMotion.matches) {
-      const rect = oldRects.get(id);
-      delete card.dataset.id;
-      card.setAttribute("aria-hidden", "true");
-      Object.assign(card.style, {
-        position: "absolute", pointerEvents: "none", zIndex: 2, margin: 0,
-        left: rect.left - bounds.left + list.scrollLeft + "px",
-        top: rect.top - bounds.top + list.scrollTop + "px",
-        width: rect.width + "px", height: rect.height + "px"
-      });
-      card.getAnimations().forEach(animation => animation.cancel());
-      card.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(.94)" }], { duration: 175 }).onfinish = () => card.remove();
-    } else {
+    if (nextIds.has(id)) continue;
+    if (motion.matches) {
       card.remove();
-    }
-  }
-  for (const product of lineup) {
-    const card = existing.get(product.product_id) ?? makeCard(product);
-    const picked = product.product_id === featured?.product_id;
-    const label = card.querySelector(".product-badge");
-    card.classList.toggle("selected", picked);
-    label.hidden = !picked;
-    label.textContent = picked ? badge : "";
-    list.append(card);
-  }
-  if (reduceMotion.matches) return;
-  for (const card of list.querySelectorAll(".product[data-id]")) {
-    card.getAnimations().forEach(animation => animation.cancel());
-    const old = oldRects.get(card.dataset.id);
-    if (!old) {
-      card.animate([{ opacity: 0, transform: "translateY(7px)" }, { opacity: 1, transform: "none" }], { duration: 230, easing: "ease-out" });
       continue;
     }
-    const next = card.getBoundingClientRect();
-    const x = old.left - next.left;
-    const y = old.top - next.top;
-    if (x || y) card.animate([{ transform: "translate(" + x + "px," + y + "px)" }, { transform: "none" }], { duration: 210, easing: "ease-out" });
+    card.getAnimations().forEach(animation => animation.cancel());
+    const rect = before.get(id);
+    card.removeAttribute("data-id");
+    card.setAttribute("aria-hidden", "true");
+    Object.assign(card.style, {
+      position: "absolute", pointerEvents: "none", zIndex: 1,
+      left: rect.left - bounds.left + tray.scrollLeft + "px",
+      top: rect.top - bounds.top + tray.scrollTop + "px",
+      width: rect.width + "px", height: rect.height + "px"
+    });
+    card.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(.96)" }], 230).onfinish = () => card.remove();
+  }
+  for (const product of lineup) {
+    const card = existing.get(product.product_id) ?? productCard(product);
+    const selected = product.product_id === featured?.product_id;
+    const note = card.querySelector(".product-badge");
+    card.classList.toggle("featured", selected);
+    card.classList.toggle("committed", selected && commit);
+    note.hidden = !selected;
+    note.textContent = selected ? badge : "";
+    tray.append(card);
+  }
+  if (motion.matches) return;
+  for (const card of tray.querySelectorAll(".product[data-id]")) {
+    card.getAnimations().forEach(animation => animation.cancel());
+    const prev = before.get(card.dataset.id);
+    if (!prev) {
+      card.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
+        { duration: 250, easing: "ease-out" });
+      continue;
+    }
+    const rect = card.getBoundingClientRect();
+    const x = prev.left - rect.left;
+    const y = prev.top - rect.top;
+    if (x || y) card.animate([{ transform: "translate(" + x + "px," + y + "px)" }, { transform: "none" }],
+      { duration: 240, easing: "ease-out" });
   }
 }
 
-function searchLabel(count) { return count + (count === 1 ? " search" : " searches"); }
-function searchesSince(before, after) {
-  return Array.from({ length: after - before }, (_, i) => "Search #" + (before + i + 1)).join(" · ");
+function sparkline(canvas, series) {
+  const { width, height } = canvas.getBoundingClientRect();
+  if (!width || !height) return;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(ratio, ratio);
+  const style = getComputedStyle(document.documentElement);
+  const pad = 3;
+  ctx.strokeStyle = style.getPropertyValue("--line");
+  ctx.beginPath();
+  ctx.moveTo(0, height - pad);
+  ctx.lineTo(width, height - pad);
+  ctx.stroke();
+  for (const { values, colour, dashed } of series) {
+    if (!values.length) continue;
+    ctx.strokeStyle = ctx.fillStyle = style.getPropertyValue(colour);
+    ctx.lineWidth = 1.75;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.setLineDash(dashed ? [3, 3] : []);
+    ctx.beginPath();
+    let x, y;
+    for (const [i, value] of values.entries()) {
+      x = pad + i / Math.max(1, values.length - 1) * (width - pad * 2);
+      y = height - pad - value * (height - pad * 2);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, 2.5, 0, 2 * Math.PI);
+    ctx.fill();
+  }
 }
 
-function renderPanels(total, final = null) {
-  const event = visible.at(-1);
-  const count = event?.candidates ?? catalogueSize;
-  const products = event?.products ?? [];
-  $("#matching-count").textContent = number.format(count);
-  $("#matching-count").dataset.unique = count === 1;
-  $("#matching-caption").textContent = !event ? "Catalogue items"
-    : count > products.length ? "Top " + products.length + " matches" : count === 1 ? "One item remains" : count + " items remain";
-  $("#count-fill").style.width = (count ? Math.max(1.5, Math.log(count) / Math.log(Math.max(2, catalogueSize)) * 100) : 0) + "%";
-  $("#search-count").textContent = searchLabel(final?.searches ?? event?.searches ?? 0);
-  renderRisk(event);
+function renderCharts() {
+  sparkline($("#candidate-chart"), [{ values: visible.map(e => Math.log1p(e.candidates) / Math.log1p(catalogueSize)), colour: "--lilac" }]);
+  sparkline($("#risk-chart"), [
+    { values: visible.map(e => Math.sqrt(e.gate.line)), colour: "--accent", dashed: true },
+    { values: visible.map(e => Math.sqrt(e.gate.risk)), colour: "--lilac" }
+  ]);
+}
+const chartResize = new ResizeObserver(renderCharts);
+chartResize.observe($("#candidate-chart"));
+chartResize.observe($("#risk-chart"));
 
+function renderFilters(event) {
   const changes = new Map();
   for (const step of visible) for (const change of step.changes) changes.set(change.field, change.old);
-  for (const { key, value, old } of slots) {
+  for (const { key, cell, value, old } of slots) {
     const shown = event?.shown_filters[key];
     const open = event?.open_filters[key] !== undefined;
-    value.classList.toggle("open", open);
+    cell.classList.toggle("open", open);
     value.textContent = shown === undefined ? "—" : filterValue(key, shown) + (open ? " …" : "");
     old.textContent = changes.has(key) ? filterValue(key, changes.get(key)) : "";
   }
 
-  const commitSurvives = latestCommit && (final
-    ? latestCommit.product.product_id === final.final_id : event?.commit_matches);
-  const featured = commitSurvives ? latestCommit.product : final?.final;
-  const badge = commitSurvives
-    ? "Committed at word " + latestCommit.t + (total ? " of " + total : "")
-    : latestCommit ? "Final pick · revised" : "Selected at the end";
-  const emptyMessage = event ? "No products match the settled filters." : "Matches appear with the first word.";
-  renderCards(products, featured, badge, emptyMessage);
+  const gate = event?.gate;
+  $("#gate-key").textContent = gate?.key ?? "—";
+  $("#gate-key").title = gate ? Object.entries(gate.features).map(([key, value]) => key + " = " + value).join(" · ") : "";
+  $("#risk-number").textContent = percent(gate?.beta_risk, 2);
+  const [a, b] = gate?.prior ?? [];
+  $("#risk-detail").textContent = gate
+    ? "(" + gate.wrong + " + " + a + ") / (" + gate.total + " + " + a + " + " + b + ")"
+    : "From gate.json";
+  $("#line-number").textContent = percent(gate?.line, 2);
+  $("#line-detail").textContent = "λ × rem / (t + rem)";
+  $("#line-detail").title = gate ? gate.lambda + " × " + gate.remaining + " / (" + gate.features.t + " + " + gate.remaining + ")" : "";
+  let gateMessage = "";
+  if (gate?.guarded) gateMessage = "Effective risk " + percent(gate.risk, 0) + " · " +
+    (gate.features.unique ? "correction in progress" : "needs one candidate");
+  else if (event?.action === "commit") gateMessage = "Risk cleared the gate · committed";
+  else if (event?.gate_passed) gateMessage = "Risk cleared the gate";
+  else if (gate) gateMessage = "Holding · risk above the line";
+  $("#gate-message").textContent = gateMessage;
+  $("#chart-count").textContent = event ? number.format(event.candidates) : "—";
+
+  $("#mentions").replaceChildren(...(event?.mentions ?? []).map(mention => {
+    const item = el("li", "", filterValue(mention.field, mention.value));
+    item.title = fields[mention.field] + " · words " + (mention.start + 1) + "–" + (mention.end + 1);
+    if (mention.open) item.append(el("span", "flag", " · open"));
+    if (mention.weak) item.append(el("span", "flag", " · weak"));
+    if (!mention.active) item.append(el("span", "previous", " · previous"));
+    return item;
+  }));
+  $("#mentions-heading").hidden = !event?.mentions.length;
+  renderCharts();
+}
+
+function searchEntry(call) {
+  const entry = el("li", "search-entry");
+  const top = el("div", "search-top");
+  const when = call.phase === "finish" ? "Finish" : "Word " + call.word;
+  top.append(el("h3", "", "Search " + call.number + " · " + when), el("span", "", call.ms.toFixed(2) + " ms"));
+  entry.append(top, el("p", "", call.hit_count + (call.hit_count === 1 ? " hit" : " hits") + " returned"));
+  if (call.query) entry.title = "Query: " + call.query;
+  const filters = el("div", "search-filters");
+  const values = Object.entries(call.filters);
+  if (!values.length) filters.append(el("span", "", "No filters"));
+  for (const [field, value] of values) {
+    filters.append(el("span", "", (fields[field] ?? field) + " " + filterValue(field, value)));
+  }
+  entry.append(filters);
+  if (call.hits.length) {
+    const hits = el("div", "search-hits");
+    for (const product of call.hits) {
+      const hit = el("div", "hit");
+      const title = el("div");
+      title.append(el("strong", "", product.title), el("p", "", product.brand + " · " + rupees(product.price)));
+      hit.append(productImage(product, true), title);
+      hits.append(hit);
+    }
+    entry.append(hits);
+  }
+  return entry;
+}
+
+function renderSearch(event) {
+  const count = final?.searches ?? event?.searches ?? 0;
+  $("#search-count").textContent = searchLabel(count);
+  const calls = (run?.search_trace ?? []).filter(call => call.phase === "finish" ? final : call.word <= visible.length);
+  const check = final?.finish_check;
+  const status = $("#search-status");
+  status.hidden = !check;
+  status.dataset.mode = check?.mode ?? "";
+  if (check) {
+    const messages = {
+      reused_commit: "Checked against full request ✓ · Commit reused",
+      searched: check.had_commit ? "Re-searched after checking full request" : "Searched after full request",
+      no_search: "Full request received · No new search"
+    };
+    status.textContent = messages[check.mode] + (check.external_searches ? " · " + check.external_searches + " semantic" : "");
+    status.title = Object.entries(check.filters).map(([field, value]) => fields[field] + " " + filterValue(field, value)).join(" · ");
+  }
+  $("#empty-search").hidden = calls.length > 0 || !!check;
+  const key = JSON.stringify(calls);
+  if (searchKey === key) return;
+  searchKey = key;
+  searchLog.replaceChildren(...calls.slice().reverse().map(searchEntry));
+  searchLog.scrollTop = 0;
+}
+
+function render() {
+  const event = visible.at(-1);
+  const count = event?.candidates ?? catalogueSize;
+  const products = event?.products ?? [];
+  const commit = visible.findLast(step => step.action === "commit");
+  const survives = !!commit && (final ? commit.product.product_id === final.final_id : event.commit_matches);
+  const featured = survives ? commit.product : final?.final;
+  const total = run && !run.partial ? run.n : null;
+  let badge = commit ? "Final pick · revised" : "Selected at finish";
+  if (survives) badge = "Committed at word " + commit.t +
+    (total ? " of " + total + " · " + wordLabel(total - commit.t) + " early" : "");
+  $("#matching-count").textContent = number.format(count);
+  $("#matching-caption").textContent = !event ? "Catalogue items"
+    : count > products.length ? "Showing " + products.length + " matching previews"
+    : count === 1 ? "One matching product" : "Products matching settled filters";
+  $("#count-fill").style.width = 100 * Math.log1p(count) / Math.log1p(catalogueSize) + "%";
+  $("#product-message").textContent = event ? "No products match the settled filters." : "Matches appear with the first word.";
+  renderCards(products, featured, survives, featured ? badge : "");
 
   const result = $("#result");
   result.hidden = !final;
-  if (!final) return;
-  result.replaceChildren(
-    node("span", "", final.final_id ? "Product " + final.final_id : "No product returned"),
-    node("span", "", searchLabel(final.searches)),
-    node("span", "", final.words_early + " words early · " + percent(final.early_share, 0))
-  );
-  if (final.gold) result.append(node("b", final.gold.correct ? "good" : "bad",
-    final.gold.correct ? "✓ Correct on dev sample" : "Expected " + final.gold.target));
+  if (final) {
+    result.replaceChildren(el("span", "", final.final_id ? "Product " + final.final_id : "No product returned"));
+    if (final.gold) result.append(el("b", final.gold.correct ? "good" : "bad",
+      final.gold.correct ? "✓ Correct on dev sample" : "Expected " + final.gold.target));
+  }
+  renderFilters(event);
+  renderSearch(event);
 }
 
-function describeChanges(event, previous) {
-  const before = previous?.shown_filters ?? {};
-  return Object.keys(fields).flatMap(key => {
-    const current = event.shown_filters[key];
-    const nowOpen = event.open_filters[key] !== undefined;
-    const wasOpen = previous?.open_filters[key] !== undefined;
-    if (current === before[key] && nowOpen === wasOpen) return [];
-    if (current === undefined) return [fields[key] + " cleared"];
-    const value = filterValue(key, current);
-    if (before[key] !== undefined && before[key] !== current) {
-      return [fields[key] + " " + filterValue(key, before[key]) + " → " + value + (nowOpen ? " …" : "")];
-    }
-    return [fields[key] + " = " + value + (nowOpen ? " …" : "")];
-  });
-}
-
-function addTimeline(event, previous) {
-  const entry = node("li", "event");
-  entry.dataset.kind = event.action === "commit" ? "commit" : event.correction ? "correction" : "word";
-  const title = node("h3");
-  title.append(node("span", "", String(event.t).padStart(2, "0")), document.createTextNode("Heard “" + event.word + "”"));
-  entry.append(title);
-
-  const details = describeChanges(event, previous);
-  if (event.late) details.unshift("Late constraint");
-  if (details.length) entry.append(node("p", "", details.join(" · ")));
-  const comparison = riskComparison(event);
-  let decision = comparison ? comparison.text + " → HOLD" : number.format(event.candidates) + " matches → HOLD";
-  if (event.action === "commit") decision = comparison.text + " → COMMIT";
-  else if (event.correction) decision = "Correction detected · holding";
-  else if (event.commit_matches) decision = "Earlier commit still matches";
-  else if (previous?.commit_matches) decision = "Rechecking earlier commit · " + decision;
-  else if (event.gate_passed) decision = comparison.text + " → awaiting a result";
-  const searches = searchesSince(previous?.searches ?? 0, event.searches);
-  entry.append(node("p", "decision", decision + (searches ? " · " + searches : "")));
-  $("#timeline").prepend(entry);
-  $("#timeline").scrollTop = 0;
-  $("#empty-timeline").hidden = true;
-}
-
-function appendWord(event, total) {
-  const words = $("#words");
-  const word = node("span", "word current", event.word);
-  words.lastElementChild?.classList.remove("current");
-  word.classList.toggle("correction", event.correction);
-  word.classList.toggle("late", event.late);
-  word.classList.toggle("after", latestCommit !== null);
-  word.classList.toggle("commit", event.action === "commit");
-  words.append(word);
-  words.scrollTop = words.scrollHeight;
-  $("#empty-transcript").hidden = true;
-  addTimeline(event, visible.at(-1));
+function appendWord(event) {
+  transcript.lastElementChild?.classList.remove("current");
+  const token = el("span", "word current", event.word);
+  token.classList.toggle("commit", event.action === "commit");
+  token.classList.toggle("correction", event.correction);
+  token.classList.toggle("late", event.late);
+  if (event.action === "commit") token.title = "Commit at word " + event.t;
+  else if (event.correction) token.title = "Correction";
+  else if (event.late) token.title = "Late constraint";
+  transcript.append(token);
   visible.push(event);
-  if (event.action === "commit") latestCommit = event;
-  renderPanels(total);
+  $("#input-hint").hidden = true;
+  transcript.parentElement.scrollTop = transcript.parentElement.scrollHeight;
 }
 
 function rewind(length) {
-  const words = $("#words");
-  const timeline = $("#timeline");
   while (visible.length > length) {
     visible.pop();
-    words.lastElementChild.remove();
-    timeline.firstElementChild.remove();
+    transcript.lastElementChild.remove();
   }
-  latestCommit = visible.findLast(step => step.action === "commit") ?? null;
-  words.lastElementChild?.classList.add("current");
-  $("#empty-transcript").hidden = length > 0;
-  $("#empty-timeline").hidden = length > 0;
-  renderPanels(null);
+  transcript.lastElementChild?.classList.add("current");
+  $("#input-hint").hidden = length > 0;
 }
 
-function finish(data) {
-  $("#words").lastElementChild?.classList.remove("current");
-  const priorSearches = visible.at(-1)?.searches ?? 0;
-  const extraSearches = searchesSince(priorSearches, data.searches);
-  const event = node("li", "event");
-  event.dataset.kind = "finish";
-  const title = !data.final_id ? "No product returned"
-    : data.final_id === latestCommit?.product.product_id ? "Commit confirmed"
-    : latestCommit ? "Final pick revised" : "Selected after the last word";
-  event.append(node("h3", "", title));
-  if (extraSearches) event.append(node("p", "", extraSearches));
-  $("#timeline").prepend(event);
-  $("#timeline").scrollTop = 0;
-  renderPanels(data.n, data);
-  setStatus("Complete · " + data.n + " words");
-}
-
-function startOperation() {
+function start(kind) {
   const previous = operation;
-  const current = { controller: new AbortController() };
-  operation = current;
+  operation = { kind, controller: new AbortController() };
   previous?.controller.abort();
   clearTimeout(previous?.timer);
-  if (previous?.recognizer) previous.recognizer.abort();
+  previous?.recognizer?.abort();
   setMic(false);
-  $("#timeline").querySelector('[data-kind="finish"]')?.remove();
+  notice();
+  run = final = null;
   rewind(0);
-  notify();
-  return current;
+  render();
+  return operation;
 }
 
-async function runAgent(text, partial, current) {
-  const response = await fetch("/api/run", {
+async function request(path, body, current) {
+  const response = await fetch(path, {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, partial }), signal: current.controller.signal
+    body: JSON.stringify(body), signal: current.controller.signal
   });
   const data = await response.json();
-  if (!response.ok || data.error) throw new Error(data.error || "HTTP " + response.status);
+  if (!response.ok || data.error) throw new Error(data.error ?? "HTTP " + response.status);
   return data;
+}
+
+function showFinal() {
+  final = run;
+  transcript.lastElementChild?.classList.remove("current");
+  setStatus("Complete · " + wordLabel(final.n), "complete");
+  render();
 }
 
 async function replay(text) {
   if (!text.trim()) return;
-  const current = startOperation();
-  $("#query").value = text;
+  const current = start("replay");
+  query.value = text;
   setStatus("Preparing replay");
   try {
-    const data = await runAgent(text, false, current);
+    const data = await request("/api/run", { text }, current);
     if (operation !== current) return;
+    run = data;
     catalogueSize = data.catalogue_size;
-    setStatus("Replaying · " + data.n + " words");
     for (const event of data.events) {
       if (operation !== current) return;
-      appendWord(event, data.n);
-      await delay(410 / Number($("#speed").value));
+      appendWord(event);
+      setStatus("Replay · " + event.t + " / " + data.n, "live");
+      render();
+      await new Promise(resolve => setTimeout(resolve, 400 / Number($("#speed").value)));
     }
-    if (operation === current) finish(data);
+    if (operation === current) showFinal();
   } catch (error) {
     if (operation !== current) return;
-    setStatus("Replay interrupted");
-    notify("Could not replay this request. " + error.message);
+    setStatus("Replay interrupted", "error");
+    notice(error.message);
   }
 }
 
+function startLive(kind) {
+  const current = start(kind);
+  current.session = crypto.randomUUID();
+  return current;
+}
+
+async function sendLive(current, job) {
+  current.sending = true;
+  try {
+    const data = await request("/api/live", { session: current.session, ...job }, current);
+    if (operation !== current || current.job !== job) return;
+    run = data;
+    catalogueSize = data.catalogue_size;
+    for (const event of data.events.slice(visible.length)) appendWord(event);
+    if (data.partial) {
+      setStatus(current.kind === "voice" ? "Listening · en-IN" : "Live · " + wordLabel(data.n), "live");
+      render();
+    } else {
+      showFinal();
+    }
+  } catch (error) {
+    if (operation !== current || current.job !== job) return;
+    current.job = null;
+    setStatus("Live input interrupted", "error");
+    notice(error.message);
+  } finally {
+    current.sending = false;
+    if (operation === current && !current.timer && current.job && current.job !== job) {
+      sendLive(current, current.job);
+    }
+  }
+}
+
+function queueLive(current, text, partial, wait) {
+  const words = wordsOf(text);
+  const normalized = words.join(" ");
+  if (current.job?.text === normalized && current.job.partial === partial) return;
+  clearTimeout(current.timer);
+  current.timer = null;
+  current.job = normalized ? { text: normalized, partial } : null;
+  const divergence = visible.findIndex((event, i) => event.word !== words[i]);
+  if (divergence >= 0) {
+    rewind(divergence);
+    render();
+  }
+  if (!current.job) return;
+  current.timer = setTimeout(() => {
+    current.timer = null;
+    if (operation === current && !current.sending) sendLive(current, current.job);
+  }, wait);
+}
+
+function typeLive(event) {
+  if (event.isComposing) return;
+  if (!query.value.trim()) {
+    start("idle");
+    setStatus("Ready");
+    return;
+  }
+  const current = operation?.kind === "typing" && operation.job?.partial !== false ? operation : startLive("typing");
+  const completed = query.value.replace(/\S+$/u, "");
+  notice();
+  setStatus(visible.length ? "Live · " + wordLabel(visible.length) : "Live typing", "live");
+  queueLive(current, completed, true, 140);
+}
+query.addEventListener("input", typeLive);
+query.addEventListener("compositionend", typeLive);
 $("#request").onsubmit = event => {
   event.preventDefault();
-  replay($("#query").value);
+  if (!query.value.trim()) return;
+  if (operation?.recognizer) {
+    $("#mic").click();
+    return;
+  }
+  const current = operation?.kind === "typing" && operation.job?.partial !== false ? operation : startLive("typing");
+  setStatus("Finishing request");
+  queueLive(current, query.value, false, 0);
 };
 
-function playVoice(current) {
-  if (!current.snapshot || current.timer) return;
-  const data = current.snapshot;
-  const event = data.events[visible.length];
-  if (event) {
-    appendWord(event, data.partial ? null : data.n);
-    const remaining = data.n - visible.length;
-    current.timer = setTimeout(() => {
-      current.timer = null;
-      if (operation === current) playVoice(current);
-    }, Math.min(100, 510 / Math.max(1, remaining)));
-  } else if (!data.partial) {
-    current.snapshot = null;
-    finish(data);
-  }
-}
-
-async function readVoice(current) {
-  current.fetching = true;
-  try {
-    while (operation === current && current.pending) {
-      const { text, partial } = current.pending;
-      current.pending = null;
-      if (!text) continue;
-      try {
-        const data = await runAgent(text, partial, current);
-        if (operation !== current) return;
-        // Interim hypotheses can replace or remove words, including ones shown already.
-        if (!data.events.every((event, i) => event.word === current.words[i])) continue;
-        catalogueSize = data.catalogue_size;
-        current.snapshot = data;
-        playVoice(current);
-      } catch (error) {
-        if (operation !== current) return;
-        if (!partial) setStatus("Voice run interrupted");
-        notify("Could not process the transcript. " + error.message);
-      }
-    }
-  } finally {
-    current.fetching = false;
-  }
-}
-
-function queueVoice(current, text, partial) {
-  const words = splitWords(text);
-  current.words = words;
-  const divergence = visible.findIndex((event, i) => event.word !== words[i]);
-  if (divergence !== -1) rewind(divergence);
-  if (current.snapshot?.events.some((event, i) => event.word !== words[i])) current.snapshot = null;
-  current.pending = { text, partial };
-  if (!current.fetching) readVoice(current);
-}
-
-if (!speech) {
-  $("#mic").disabled = true;
-  $("#mic").title = "Speech recognition is unavailable in this browser";
-  $("#empty-transcript").textContent = "Type a request or choose a sample to replay.";
-}
-
+$("#mic").disabled = !SpeechRecognition;
+if (!SpeechRecognition) $("#mic").title = "Speech recognition is unavailable in this browser";
 $("#mic").onclick = () => {
   if (operation?.recognizer) {
     if (!operation.stopping) {
@@ -890,63 +1004,61 @@ $("#mic").onclick = () => {
     }
     return;
   }
-  const current = startOperation();
-  const recognizer = new speech();
+  const current = startLive("voice");
+  const recognizer = new SpeechRecognition();
   current.recognizer = recognizer;
-  current.text = "";
-  $("#query").value = "";
+  query.value = "";
   setMic(true);
   setStatus("Starting microphone");
   recognizer.lang = "en-IN";
   recognizer.interimResults = true;
-  recognizer.continuous = false;
   recognizer.onstart = () => {
-    if (operation === current && !current.stopping) setStatus("Listening · en-IN", true);
+    if (operation === current && !current.stopping) setStatus("Listening · en-IN", "live");
   };
   recognizer.onresult = event => {
     if (operation !== current) return;
-    const text = Array.from(event.results, result => result[0].transcript.trim()).filter(Boolean).join(" ");
-    if (text === current.text) return;
-    current.text = text;
-    $("#query").value = text;
-    queueVoice(current, text, true);
+    query.value = Array.from(event.results, result => result[0].transcript.trim()).filter(Boolean).join(" ");
+    queueLive(current, query.value, true, 90);
   };
   recognizer.onerror = event => {
     if (operation !== current) return;
     const messages = {
       "not-allowed": "Allow microphone access to use voice input.",
-      "service-not-allowed": "This browser has disabled its speech recognition service.",
+      "service-not-allowed": "Speech recognition is disabled in this browser.",
       "no-speech": "No speech detected. Press the mic to try again.",
       "audio-capture": "No microphone was available.",
-      network: "The browser’s speech recognition service could not be reached."
+      network: "The speech service could not be reached."
     };
-    notify(messages[event.error] ?? "Voice input stopped. " + event.error);
+    notice(messages[event.error] ?? "Voice input stopped. " + event.error);
   };
   recognizer.onend = () => {
     if (operation !== current) return;
     current.recognizer = null;
     setMic(false);
-    setStatus(current.text ? "Finishing request" : "Ready");
-    if (current.text) queueVoice(current, current.text, false);
+    setStatus(query.value ? "Finishing request" : "Ready");
+    if (query.value) queueLive(current, query.value, false, 0);
   };
   try {
     recognizer.start();
   } catch (error) {
     current.recognizer = null;
     setMic(false);
-    setStatus("Ready");
-    notify("Could not start the microphone. " + error.message);
+    setStatus("Microphone unavailable", "error");
+    notice(error.message);
   }
 };
 
-async function loadJSON(path) {
+async function load(path) {
   const response = await fetch(path);
   if (!response.ok) throw new Error("HTTP " + response.status);
   return response.json();
 }
-loadJSON("/api/samples").then(samples => {
+load("/api/samples").then(samples => {
   const select = $("#samples");
-  for (const { id, label, text } of samples) select.options.add(new Option(label + " · " + text, id));
+  for (const sample of samples) {
+    const label = sample.label.includes(" · ") ? sample.label : sample.label + " · " + sample.text;
+    select.options.add(new Option(label, sample.id));
+  }
   select.disabled = !samples.length;
   select.onchange = () => {
     const sample = samples.find(item => item.id === select.value);
@@ -955,30 +1067,30 @@ loadJSON("/api/samples").then(samples => {
   };
   for (const button of document.querySelectorAll("[data-sample]")) {
     const sample = samples.find(item => item.id === button.dataset.sample);
-    if (sample) {
-      button.disabled = false;
-      button.title = sample.text;
-      button.onclick = () => replay(sample.text);
-    }
+    if (!sample) continue;
+    button.disabled = false;
+    button.title = sample.text;
+    button.onclick = () => replay(sample.text);
   }
-}).catch(() => {});
+}).catch(error => notice("Could not load samples. " + error.message));
 
-loadJSON("/api/stats").then(stats => {
+load("/api/stats").then(stats => {
   if (!stats.requests) return;
-  const metrics = [
-    ["Dev set", stats.requests + " requests"], ["Accuracy", percent(stats.accuracy)],
-    ["Wrong commits", stats.wrong_commits], ["Words still unsaid", percent(stats.early_share, 0)],
-    ["Score " + stats.score.toFixed(1), "vs " + stats.baseline.toFixed(1) + " baseline"]
+  const values = [
+    ["Dev set", stats.requests + " requests"],
+    ["Accuracy", percent(stats.accuracy)],
+    ["Wrong commits", stats.wrong_commits],
+    ["Words early", percent(stats.early_share, 0)],
+    ["Score", stats.score.toFixed(1) + " vs " + stats.baseline.toFixed(1) + " baseline"]
   ];
-  for (const [strong, label] of metrics) {
-    const item = node("span");
-    item.append(node("b", "", strong), document.createTextNode("  " + label));
+  for (const [label, value] of values) {
+    const item = el("span");
+    item.append(el("b", "", label), document.createTextNode(" · " + value));
     $("#stats").append(item);
   }
-  $("#stats").hidden = false;
 }).catch(() => {});
 
-renderPanels(null);
+render();
 </script>
 </body>
 </html>

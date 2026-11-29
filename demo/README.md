@@ -1,27 +1,23 @@
 # Kairos demo
 
-Local, stdlib-only web demo for the screen recording.
+Run the local, standard-library server from the repo root and open http://localhost:8777.
 
-    python3 demo/server.py [--port 8777]     # then open http://localhost:8777
+    python3 demo/server.py [--port 8777]
 
-Optional (enables the results strip): generate the dev log once
+The demo fits a 1920×1080 or 1280×720 recording viewport. Type a space to send each completed word. Press Enter or **Finish** to send the last word and finalize the request. The microphone uses browser speech recognition in English (India) and shows interim transcripts. Use **Early commit**, **Correction**, or **More samples** to replay a dev request at the selected speed.
 
-    python starter_kit/evaluate.py --agent agent.py --log outputs/dev_results.jsonl
+**Live search** shows counted catalogue calls and what happened at the end of the request. **Matching products** shows display previews and the exact number of candidates. **Under the hood** can be collapsed. It shows the learned Beta estimate from `gate.json`, the effective risk used by the agent, the commit line, and parser flags.
 
-(run from the repo root; the server only reads `outputs/dev_results.jsonl`).
+Place optional category-and-colour photos in `demo/assets/products/`. Use lowercase names with spaces replaced by hyphens, such as `running-shoes__black.jpg`. Missing files use a tinted placeholder.
+
+To update the optional development set results strip, generate the dev log from the repo root.
+
+    python3 starter_kit/evaluate.py --agent agent.py --log outputs/dev_results.jsonl
 
 ## Endpoints
-- `POST /api/run {"text": "..."}` runs the request word by word and returns the events and final result. Each event includes up to six catalogue previews and the agent's cumulative search count.
-- `POST /api/run {"text": "...", "partial": true}` evaluates the current speech transcript without calling the agent's end-of-request logic. The browser sends the full transcript when speech ends.
-- `GET /api/samples` curated dev requests (plain, correction, late constraint, Hinglish).
-- `GET /api/stats` summary of `outputs/dev_results.jsonl`, or `{}`.
 
-## Recording the demo
-
-Open the page at 1280×720. Press the large mic button, grant microphone access, and speak. The browser's Web Speech API uses `en-IN` and sends interim transcripts as you speak. Press the mic again to end input. Typed requests and the sample buttons replay at the selected speed.
-
-- **Shopper transcript** highlights corrections, late constraints, and the word where Kairos chose a product.
-- **Understood filters** shows settled values, values still being spoken, and previous values after corrections.
-- **Commit risk** shows the estimated risk and the threshold used when one candidate remains. The bar uses a log scale.
-- **Matching products** shows the exact match count and up to six previews. The chosen card shows the commit word and the total word count once available.
-- **Reasoning timeline** shows filter changes, hold or commit decisions, and counted searches. Catalogue previews are for display only.
+- `POST /api/run` with `{"text": "..."}` returns per-word events and the final result. Pass `"partial": true` to omit finalization.
+- `POST /api/live` accepts the same fields and a client-generated `session` token. Send the whole prefix with `"partial": true` as it grows. The server feeds new words into the current run and rebuilds the run if the prefix is edited. Omit `partial` to finish and release the session.
+- Run responses include `search_trace` for calls to the counted catalogue tool and `finish_check` for how finalization handled the commit. Each event adds the gate and parser details for that word.
+- `GET /api/samples` returns the curated dev requests.
+- `GET /api/stats` returns the dev results summary, or an empty object when no log is available.

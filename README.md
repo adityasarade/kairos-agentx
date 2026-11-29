@@ -31,7 +31,6 @@ word ──► Parser ──► Reading ──► AmbiguityModel ──► Commi
           │  corrections, late markers  │ still possible?         │ expected gain
           ▼                                                       ▼
         finish(): check the commit against the full request; search again only if it no longer fits;
-                  Rezolve semantic search when the lexicon cannot name the category
 ```
 
 1. **Incremental parser** (`kairos/parser.py`, `kairos/lexicon.py`). Every word, it re-reads the whole prefix (~13 words,
@@ -61,11 +60,9 @@ word ──► Parser ──► Reading ──► AmbiguityModel ──► Commi
 4. **Finish = check against the full request.** If the committed product still satisfies the final filters, Kairos keeps
    it with no extra search. Otherwise it searches with the final filters and relaxes them least-reliable-first.
    About 1.03 searches per request in total.
-5. **Rezolve Labs** (`kairos/rezolve.py`). The catalogue lives in Rezolve **managed knowledge retrieval**
-   (`python -m kairos.rezolve setup` uploads `catalogue.csv` as-is). **Semantic product search** is the meaning layer for
-   wording the lexicon has never seen: when the final reading cannot name a category, the request text plus every
-   filter Kairos is sure of goes to Rezolve. Each call is counted with `tools.record_search()`. Without `REZOLVE_API_KEY`
-   and `REZOLVE_KB_ID` the agent runs fully offline and unchanged.
+5. **Optional semantic-search hook** (`kairos/rezolve.py`). The organisers dropped the Rezolve Labs requirement, so
+   this hook is off by default and **every reported number comes from the offline agent**. If `REZOLVE_API_KEY` and
+   `REZOLVE_KB_ID` are set, out-of-vocabulary categories fall back to semantic search, counted via `tools.record_search()`.
 
 Stretch goals:
 - **Hinglish code-mixed requests**: dev `code_mixed` scores 51.0.
@@ -115,7 +112,7 @@ Reproduce: `python tools/fit_gate.py --train starter_kit/dev.jsonl data/syntheti
 | `kairos/parser.py`, `kairos/lexicon.py` | incremental filter parser and vocabulary |
 | `kairos/agent.py` | agent loop, ambiguity model, finish logic |
 | `kairos/policy.py`, `kairos/gate.json` | commit gate features and fitted risk table |
-| `kairos/rezolve.py` | Rezolve Labs knowledge base + semantic search client |
+| `kairos/rezolve.py` | optional semantic-search hook (off by default, unused in reported results) |
 | `tools/fit_gate.py` | fits the gate, picks λ, reports held-out sets |
 | `tools/gen_synthetic.py`, `data/synthetic/` | independent hidden-like request generator and sets |
 | `outputs/` | `--log` runs on dev and the synthetic sets |

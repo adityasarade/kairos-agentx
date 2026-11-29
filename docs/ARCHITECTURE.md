@@ -21,7 +21,7 @@
             └──────────────────────────────────────────────────────────────────┘
  finish() ─► committed item still fits final filters? keep it (0 searches)
              else search(final filters), relaxing least-reliable first
-             category unknown? ──► Rezolve semantic product search (record_search)
+             category unknown? ──► relax filters; optional semantic-search hook (off in all scored runs)
 ```
 
 **Parser.** Every word, it re-reads the whole prefix with a longest-match lexicon. It covers 16 categories and ~150
@@ -49,12 +49,9 @@ waiting for its replacement value.
 the item. Results are cached per filter set. `finish()` reuses the commit when it still fits. Result: 1.03 searches per
 request (wasted 0.03), against the baseline's 1.53. `max_searches` caps the count (stretch goal).
 
-**Rezolve Labs capabilities used.**
-- **Managed knowledge retrieval** holds `catalogue.csv` unchanged.
-- **Semantic product search** is the meaning layer when the lexicon cannot name a category: query = full request,
-  filters = every closed field, `price_lte` for budget. Each call is counted via `tools.record_search()`.
-
-It sits off the per-word hot path, so a network call never adds latency to the streaming loop.
+**Search.** Every search goes through the kit's `tools.search` and is counted. An optional semantic-search hook
+(`kairos/rezolve.py`) exists for out-of-vocabulary categories but is disabled in every reported result; all numbers
+here come from the offline agent.
 
 **Robustness evidence.** An independent generator produces hidden-like sets with dev-like wording (Pool A) and
 deliberately unseen wording (Pool B). The baseline collapses on B (11.1); Kairos holds at 42.8 with 100% accuracy. On untouched held-out Pool D: 36.8 vs 24.8.
@@ -62,8 +59,7 @@ deliberately unseen wording (Pool B). The baseline collapses on B (11.1); Kairos
 **Cost and scale.**
 - **Per request:** about 2 ms of CPU (13 words × 0.16 ms) and 1.03 catalogue searches, with no LLM call on the hot path.
 - **At 1M requests/day:** about 0.6 vCPU-hours/day of parsing, under $0.05/day on a small cloud instance. Search cost
-  scales with 1.03 searches/request. Rezolve semantic calls are needed only for out-of-lexicon wording (0% of dev, <1% of
-  Pool B).
+  scales with 1.03 searches/request.
 - **Comparison:** an LLM re-reading the prefix every word needs about 13 calls/request, roughly 100× the latency and
   orders of magnitude more cost.
 - **Production path:** the gate is a 32-entry table, so it can be refitted nightly from real logs: shopper corrections

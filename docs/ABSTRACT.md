@@ -19,8 +19,8 @@ whether a commit now is worth its risk.
    usually opens one ("I | mean"). Kairos commits only when P(wrong) is below λ × the expected share of the request still
    to come, which is the score's own trade-off. Hard rule: never commit while a correction is mid-air.
 
-**Rezolve Labs.** The catalogue lives in **Managed Knowledge Retrieval**. **Semantic Product Search** is the meaning layer
-for wording outside our vocabulary. Every call is counted.
+**Searches.** Early searches use the kit's catalogue search, are counted, and are re-checked against the full request
+before the answer is final; a configurable cap limits wasted searches.
 
 **Results** (dev.jsonl, official evaluate.py):
 
@@ -43,8 +43,7 @@ baseline falls to 11.1 while Kairos holds 42.8; on untouched Pool D, 36.8 vs 24.
 **Cost.**
 - **Per request:** about 2 ms of CPU and 1.03 searches, with no LLM on the hot path.
 - **At 1M requests/day:** under $0.05/day of compute.
-- **Rezolve calls:** only for out-of-vocabulary wording.
 - **Comparison:** an LLM-per-word design needs about 13 calls and 100× the latency.
 
-**Build.** Python standard library only: parser, gate fitter, Rezolve client, synthetic-set generator, and a live
+**Build.** Python standard library only: parser, gate fitter, synthetic-set generator, and a live
 word-by-word demo with en-IN voice input. Reproduce with `python starter_kit/evaluate.py --agent agent.py`.

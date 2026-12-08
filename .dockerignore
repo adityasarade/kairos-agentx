@@ -1,0 +1,12 @@
+*
+!Dockerfile
+!kairos/
+!kairos/**
+!starter_kit/
+!starter_kit/**
+!demo/
+!demo/**
+!outputs/
+!outputs/dev_results.jsonl
+**/__pycache__/
+**/*.pyc

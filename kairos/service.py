@@ -4,12 +4,13 @@ import json
 import logging
 import math
 import re
+import signal
 from collections import deque
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Lock
+from threading import Lock, Thread
 from time import monotonic, perf_counter
 from uuid import uuid4
 
@@ -297,22 +298,48 @@ class Handler(BaseHTTPRequestHandler):
         self.dispatch("POST")
 
 
+@contextmanager
+def demo_listener(host, port):
+    if port is None:
+        yield
+        return
+
+    from demo.server import H as DemoHandler
+
+    with ThreadingHTTPServer((host, port), DemoHandler) as demo:
+        thread = Thread(target=demo.serve_forever, daemon=True)
+        thread.start()
+        try:
+            log_event("demo_listening", host=host, port=demo.server_port)
+            yield
+        finally:
+            demo.shutdown()
+            thread.join()
+
+
+def request_shutdown(_signum, _frame):
+    raise KeyboardInterrupt
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", default=8080, type=int)
     parser.add_argument("--session-ttl", default=300, type=float, metavar="SECONDS")
     parser.add_argument("--max-sessions", default=1024, type=int)
+    parser.add_argument("--demo-port", type=int, help="also listen on this port for the demo")
     args = parser.parse_args()
     if not math.isfinite(args.session_ttl) or args.session_ttl <= 0 or args.max_sessions <= 0:
         parser.error("session TTL and limit must be positive and finite")
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    with Service((args.host, args.port), args.session_ttl, args.max_sessions) as server:
-        log_event("listening", host=args.host, port=server.server_port)
-        try:
+    signal.signal(signal.SIGTERM, request_shutdown)
+    try:
+        with Service((args.host, args.port), args.session_ttl, args.max_sessions) as server, \
+                demo_listener(args.host, args.demo_port):
+            log_event("listening", host=args.host, port=server.server_port)
             server.serve_forever()
-        except KeyboardInterrupt:
-            pass
+    except KeyboardInterrupt:
+        pass
 
 
 if __name__ == "__main__":

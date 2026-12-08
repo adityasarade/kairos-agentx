@@ -59,15 +59,14 @@ def matches(product, f):
 
 
 class Agent:
-    def __init__(self, tools, gate=None, max_searches=None, rezolve=None):
+    def __init__(self, tools, gate=None, max_searches=None, rezolve=None, model=None):
         self.tools = tools
         # Tunable cap on searches per request (stretch goal): the first is free, every extra one
         # costs 0.02. None = no cap. Also settable with KAIROS_MAX_SEARCHES.
         env_cap = os.environ.get("KAIROS_MAX_SEARCHES")
         self.max_searches = max_searches if max_searches is not None else (int(env_cap) if env_cap else None)
         self.rezolve = rezolve if rezolve is not None else Rezolve()
-        catalogue = load_catalogue()
-        self.model = AmbiguityModel(catalogue)
+        self.model = model if model is not None else AmbiguityModel(load_catalogue())
         self.parser = Parser(self.model.values)
         self.gate = gate or CommitGate.load()
         self.trace = os.environ.get("KAIROS_TRACE") == "1"

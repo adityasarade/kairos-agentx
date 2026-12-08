@@ -13,8 +13,8 @@
             ┌───────────── per word, 0.08 ms mean / 0.28 ms p95 ─────────────┐
  word ─────►│ Parser      → Reading: field→Mention(value, span, open, weak)  │
             │               + correction markers, late markers               │
-            │ Ambiguity   → |{items consistent with CLOSED filters}|          │  catalogue attribute tuples,
-            │   model        (no product IDs)                                │  no IDs
+            │ Ambiguity   → |{items consistent with CLOSED filters}|          │  price-ordered attribute bitsets,
+            │   model        (capped at ten)                                 │  no product IDs
             │ CommitGate  → P(wrong | features)  vs  λ·E[remaining share]    │  gate.json (fitted)
             │ if unique ∧ gate open ∧ no pending correction:                 │
             │     tools.search(filters, k=2)  ──► commit product              │  counted search

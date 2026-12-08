@@ -56,11 +56,12 @@ sessions in memory and evicts them after 300 idle seconds. Use `--max-sessions` 
 those limits. Finish uses the agent's catalogue fallback policy. Sessions expire on process restart.
 A multi-replica deployment needs session affinity or shared state.
 
-On the local arm64 benchmark, 48,841 words across dev and six synthetic sets measured **0.042 / 0.135 / 0.266 ms**
-per word at p50/p95/p99. Throughput was **15,725 words/s** with one worker and **16,433 words/s** with four threads.
-The standalone agent's median peak RSS was **32.9 MiB** and median cold start was **90.4 ms**.
-At one million catalogue rows, the ambiguity model built in **0.616 s** and had **10.039 ms** p95 query latency.
-The compute model estimates **$0.0139 per million shopping requests** on the assumed 2-vCPU VM and
+On the local arm64 benchmark, 48,841 words across dev and six synthetic sets measured **0.034 / 0.124 / 0.255 ms**
+per word at p50/p95/p99. Throughput was **17,867 words/s** with one worker and **18,814 words/s** with four threads.
+The standalone agent's median peak RSS was **33.7 MiB** and median cold start was **134.5 ms**.
+At one million catalogue rows, the ambiguity model built in **1.267 s** with **194.2 MiB** process peak RSS
+and **0.0086 ms** p95 query latency.
+The compute model estimates **$0.0122 per million shopping requests** on the assumed 2-vCPU VM and
 **$756.25** for the illustrative LLM-per-word setup. The workload, scale results, and pricing assumptions
 are in [the benchmark report](outputs/bench.md).
 

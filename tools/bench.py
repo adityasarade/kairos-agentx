@@ -32,8 +32,8 @@ def percentiles(values):
     return tuple(ordered[math.ceil(p * len(ordered)) - 1] for p in (0.50, 0.95, 0.99))
 
 
-def timings(values):
-    return " / ".join(f"{value:.3f}" for value in percentiles(values))
+def timings(values, decimals=3):
+    return " / ".join(f"{value:.{decimals}f}" for value in percentiles(values))
 
 
 def peak_mib():
@@ -152,7 +152,7 @@ def scale_worker(count):
             raise RuntimeError(f"unexpected count for {name}")
     return {
         "build_s": build_s, "peak_mib": built_mib, "delta_mib": built_mib - baseline_mib,
-        "mixed_ms": timings([ms for group in samples.values() for ms in group]),
+        "mixed_ms": timings([ms for group in samples.values() for ms in group], decimals=4),
         "miss_p95": percentiles(samples["price_miss"])[1],
     }
 
@@ -184,7 +184,7 @@ def benchmark(args):
     for count in SCALE:
         _, result = measured_worker("scale", count)
         scale_rows.append(f"| {count:,} | {result['build_s']:.3f} | {result['peak_mib']:.1f} | "
-                          f"{result['delta_mib']:.1f} | {result['mixed_ms']} | {result['miss_p95']:.3f} |")
+                          f"{result['delta_mib']:.1f} | {result['mixed_ms']} | {result['miss_p95']:.4f} |")
 
     vm_hour = 0.025
     vm_word_rate = single * 0.5
@@ -233,13 +233,10 @@ def benchmark(args):
         "|---:|---:|---:|---:|---:|---:|",
         *scale_rows,
         "",
-        "The current model keeps a flat list of attribute tuples and sets of distinct values for parsing. "
-        "Counting stops after ten matches. Sparse hits and misses can scan the whole list, so worst-case "
-        "query time and row storage grow linearly. A production index could group rows by category, colour, "
-        "size and brand, keep sorted prices per group, and use binary search for the price ceiling. "
-        "Postings for the categorical fields would let partial queries examine only relevant groups. "
-        "The scale measurements cover the current ambiguity model. Product retrieval through the kit's "
-        "separate counted search is outside this scale test.",
+        "The model indexes category, colour, size and brand in 4,096-row bitset blocks in price order. "
+        "A binary search locates the price prefix, and the count intersects posting blocks until it reaches ten matches "
+        "or exhausts the prefix. The scale measurements cover ambiguity counts. Product retrieval through the "
+        "kit's separate counted search is outside this scale test.",
         "",
         "## Compute cost model",
         "",

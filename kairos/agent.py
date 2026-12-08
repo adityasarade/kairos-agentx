@@ -6,11 +6,13 @@ Per word:  parse the prefix -> filter belief (with open/closed state per field)
            -> one counted search to fetch the product, commit.
 At the end: check the commit against the full request; search again only if it no longer fits.
 
-The ambiguity model is built from catalogue.csv offline-style at start-up and holds attribute
-tuples only, never product IDs: every product the agent shows comes from a counted search.
+The ambiguity model indexes catalogue attributes at start-up and stores no product IDs.
+Every product the agent shows comes from a counted search.
 """
 import os
 import sys
+from bisect import bisect_right
+from operator import itemgetter
 from pathlib import Path
 
 from .parser import FIELDS, Parser
@@ -24,7 +26,11 @@ from search import load_catalogue  # noqa: E402  (the kit's own loader)
 
 
 class AmbiguityModel:
-    """How many catalogue items match a partial filter set. Attribute tuples only, no IDs."""
+    """Count up to ten matches using price-ordered bitsets of catalogue attributes."""
+
+    _BLOCK_SIZE = 4096
+    _ATTRIBUTES = FIELDS[:-1]
+    _popcount = staticmethod(getattr(int, "bit_count", lambda mask: bin(mask).count("1")))
 
     def __init__(self, catalogue):
         self.rows = [(p["category"], p["colour"], p["size"], p["brand"], p["price"]) for p in catalogue]
@@ -33,17 +39,75 @@ class AmbiguityModel:
             "category": {r[0] for r in self.rows}, "colour": {r[1] for r in self.rows},
             "size": {r[2] for r in self.rows}, "brand": {r[3] for r in self.rows},
         }
+        self._postings = {field: {} for field in self._ATTRIBUTES}
+        self._prices = []
+        self._price_starts = []
+        self._index_rows()
+
+    def _index_rows(self):
+        # A price ceiling is a prefix of the bit positions. Break the postings into
+        # blocks so broad queries can reach the cap without intersecting whole masks.
+        ordered = sorted(self.rows, key=itemgetter(4))
+        bits = [1 << offset for offset in range(min(len(ordered), self._BLOCK_SIZE))]
+        dictionaries = tuple(self._postings.values())
+        for start in range(0, len(ordered), self._BLOCK_SIZE):
+            block = start // self._BLOCK_SIZE
+            masks = ({}, {}, {}, {})
+            for offset, (cat, col, size, brand, price) in enumerate(ordered[start:start + self._BLOCK_SIZE]):
+                if not self._prices or price != self._prices[-1]:
+                    self._prices.append(price)
+                    self._price_starts.append(start + offset)
+                bit = bits[offset]
+                for values, value in zip(masks, (cat, col, size.lower(), brand)):
+                    values[value] = values.get(value, 0) | bit
+            for postings, values in zip(dictionaries, masks):
+                for value, mask in values.items():
+                    postings.setdefault(value, {})[block] = mask
+        # The start of the next price is the exclusive end of the accepted prefix.
+        self._price_starts.append(len(ordered))
 
     def count(self, f):
-        cat, col, size, brand, mp = (f.get(k) for k in FIELDS)
+        end = len(self.rows)
+        max_price = f.get("max_price")
+        if max_price is not None:
+            if max_price != max_price:  # A NaN ceiling matches no price.
+                return 0
+            end = self._price_starts[bisect_right(self._prices, max_price)]
+        if not end:
+            return 0
+
+        selected = []
+        for field, postings in self._postings.items():
+            value = f.get(field)
+            if value is None:
+                continue
+            if field == "size":
+                value = str(value).lower()
+            posting = postings.get(value)
+            if posting is None:
+                return 0
+            selected.append(posting)
+        if not selected:
+            return min(10, end)
+
+        # Visit only blocks present in the sparsest posting, in price order.
+        selected.sort(key=len)
+        first, *others = selected
+        last_block, last_bit = divmod(end - 1, self._BLOCK_SIZE)
+        popcount = self._popcount
         n = 0
-        for r in self.rows:
-            if (cat is None or r[0] == cat) and (col is None or r[1] == col) and \
-               (size is None or r[2].lower() == str(size).lower()) and \
-               (brand is None or r[3] == brand) and (mp is None or r[4] <= mp):
-                n += 1
-                if n > 9:
+        for block, mask in first.items():
+            if block > last_block:
+                break
+            for posting in others:
+                mask &= posting.get(block, 0)
+                if not mask:
                     break
+            if block == last_block and last_bit < self._BLOCK_SIZE - 1:
+                mask &= (2 << last_bit) - 1
+            n += popcount(mask)
+            if n >= 10:
+                return 10
         return n
 
 

@@ -1,0 +1,19 @@
+agent               agent.py
+requests            300   (synth_D.jsonl)
+accuracy            1.000   (baseline 0.620)
+wrong commits       7 in 7 requests
+earliness           1.84 words before the end (7.9% of the request, best possible 9.1%)
+searches/request    1.03   (wasted 0.03)
+latency             0.10 ms/word, p95 0.26 ms
+SCORE               42.4   (baseline 24.8)
+
+by tag              n    accuracy  wrong  earliness  score
+  code_mixed          25    1.000      0     13.2%    47.8
+  correction          55    1.000      7      8.5%    32.1
+  late_constraint     50    1.000      0      9.6%    45.7
+  plain              177    1.000      0      7.1%    44.3
+
+filters you reported at the last word, vs the gold ones (300 requests):
+  category 1.00  colour 1.00  size 1.00  brand 1.00  max_price 0.99
+
+per-request results: outputs/finals_bench/before-D.jsonl

@@ -1,0 +1,19 @@
+agent               agent.py
+requests            400   (synth_F.jsonl)
+accuracy            0.848   (baseline 0.502)
+wrong commits       12 in 12 requests
+earliness           2.32 words before the end (15.1% of the request, best possible 19.8%)
+searches/request    1.09   (wasted 0.09)
+latency             0.05 ms/word, p95 0.12 ms
+SCORE               39.8   (baseline 19.6)
+
+by tag              n    accuracy  wrong  earliness  score
+  code_mixed         110    0.836      6     17.1%    37.8
+  correction         139    0.827     12     15.4%    33.2
+  late_constraint     86    0.884      0     14.3%    43.9
+  plain              134    0.858      0     13.6%    42.5
+
+filters you reported at the last word, vs the gold ones (400 requests):
+  category 0.89  colour 0.85  size 0.99  brand 1.00  max_price 0.99
+
+per-request results: outputs/finals_bench/before-F.jsonl

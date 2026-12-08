@@ -25,6 +25,54 @@ python demo/server.py                                           # live demo at h
 
 Python 3.9+, standard library only, nothing to install. The starter kit in `starter_kit/` is vendored unmodified.
 
+## Jury mode
+
+Run `make demo` and open `http://localhost:8777`. Type any shopping request into **Jury mode**.
+Each space sends a completed word. Press **Finish** to send the last word and reveal the starter-kit baseline,
+which waits for the full request. To watch the same text word by word, click **Replay** and adjust **Replay speed**.
+The comparison shows each product, the word it was selected on, and how many words Kairos saved when its early
+pick survives the final check.
+
+**Challenge me** cycles through a double correction, a late constraint, Hinglish, a brand typo, and a no-match request.
+When the final request has no exact match on the understood constraints, the demo labels the nearest alternatives
+and withholds the final pick. The parser recognizes the catalogue's supported categories and attributes.
+
+## Production
+
+Run `python3 -m kairos.service --port 8080` or `make serve`. Send one word per request in transcript order.
+All POST bodies use JSON. Session creation and finish also accept an empty body.
+
+| Endpoint | Result |
+|---|---|
+| `POST /v1/sessions` | `201` with `session_id` |
+| `POST /v1/sessions/{id}/words` | Send `{"word":"headphones"}`. Receive `action` (`wait` or `commit`), `product` (object on commit, otherwise null), `filters`, `p_wrong`, `candidates` (capped at 10), and `latency_ms` |
+| `POST /v1/sessions/{id}/finish` | Receive `product_id`, `product`, `words`, and `searches`. Repeating finish returns the cached result |
+| `GET /healthz` | Service readiness |
+| `GET /metrics` | Prometheus request, early commit and catalogue search counters, plus p50 and p95 for the last 4,096 word decisions |
+
+The service runs offline and logs structured JSON without transcript text. It serializes operations per session
+and caps requests at 4 KiB, words at 128 characters, and sessions at 128 words. By default it keeps up to 1,024
+sessions in memory and evicts them after 300 idle seconds. Use `--max-sessions` and `--session-ttl` to configure
+those limits. Finish uses the agent's catalogue fallback policy. Sessions expire on process restart.
+A multi-replica deployment needs session affinity or shared state.
+
+On the local arm64 benchmark, 48,841 words across dev and six synthetic sets measured **0.042 / 0.135 / 0.266 ms**
+per word at p50/p95/p99. Throughput was **15,725 words/s** with one worker and **16,433 words/s** with four threads.
+The standalone agent's median peak RSS was **32.9 MiB** and median cold start was **90.4 ms**.
+At one million catalogue rows, the ambiguity model built in **0.616 s** and had **10.039 ms** p95 query latency.
+The compute model estimates **$0.0139 per million shopping requests** on the assumed 2-vCPU VM and
+**$756.25** for the illustrative LLM-per-word setup. The workload, scale results, and pricing assumptions
+are in [the benchmark report](outputs/bench.md).
+
+```bash
+docker build -t kairos .
+docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:8777:8777 kairos
+```
+
+The container runs the service and demo together. GitHub Actions runs the unittest suite and the official dev
+evaluator on Python 3.9 and 3.12. The suite enforces a dev score floor of 45. Run `make test`, `make eval`,
+and `make bench` locally.
+
 ## How it works
 
 ```

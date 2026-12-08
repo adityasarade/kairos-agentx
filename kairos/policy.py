@@ -32,6 +32,7 @@ CORR_PREFIX = {"i", "no", "make", "change", "wait", "sorry", "actually", "oops",
 # These words can close a clause when they follow a filter value.
 _CLOSING_WORDS = (set(L.SIZE_CUES_AFTER) | set(L.PRICE_CUES_AFTER) |
                   {"brand", "colour", "color", "shade", "sized", "fitting", "tops"})
+_FIT_LABELS = {"fit", "fitting", "sized"}
 
 GATE_PATH = Path(__file__).resolve().parent / "gate.json"
 
@@ -60,6 +61,8 @@ def features(reading, closed, history, n_cands, size_optional=()):
                  (not last_word_is_value and last in _CLOSING_WORDS)))
     complete = ("category" in closed and "colour" in closed and "brand" in closed and
                 "max_price" in closed and ("size" in closed or closed["category"] in size_optional))
+    size = reading.filters.get("size")
+    fit_label = size is not None and size.end == t - 2 and last in _FIT_LABELS
     return {
         "since": min(since, 3),
         "value_now": int(last_word_is_value),
@@ -70,6 +73,8 @@ def features(reading, closed, history, n_cands, size_optional=()):
         "complete": int(complete),
         "unique": int(n_cands == 1),
         "pending_corr": int(pending_corr),
+        "pending_value": int(reading.pending_value and not last_word_is_value),
+        "unqualified_value": int("brand" not in closed and (reading.unqualified_amount or fit_label)),
         "hang": int(hang),
         "boundary": int(boundary),
         "corr_prefix": int(corr_prefix),
@@ -91,8 +96,13 @@ def risk_keys(f):
     return corrected, open_value, context, f"{key_of(f)}x{f['complete']}"
 
 
+def learnable(f):
+    """Keep quantity-cue prefixes in the risk sample for their peers with the same features."""
+    return f["unique"] and not (f["pending_corr"] or f["corr_prefix"])
+
+
 def eligible(f):
-    return f["unique"] and not f["pending_corr"] and not f["corr_prefix"]
+    return learnable(f) and not (f["pending_value"] or f["unqualified_value"])
 
 
 class CommitGate:

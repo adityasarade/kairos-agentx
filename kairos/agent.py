@@ -12,10 +12,11 @@ Every product the agent shows comes from a counted search.
 import os
 import sys
 from bisect import bisect_right
+from itertools import combinations
 from operator import itemgetter
 from pathlib import Path
 
-from .parser import FIELDS, Parser
+from .parser import FIELDS, Parser, Reading
 from .policy import CommitGate, features
 from .rezolve import Rezolve
 
@@ -23,6 +24,9 @@ KIT = Path(__file__).resolve().parent.parent / "starter_kit"
 if str(KIT) not in sys.path:
     sys.path.insert(0, str(KIT))
 from search import load_catalogue  # noqa: E402  (the kit's own loader)
+
+LIVE_WORD_LIMIT = 128
+RELAX_ORDER = ("max_price", "size", "brand", "colour")
 
 
 class AmbiguityModel:
@@ -110,6 +114,12 @@ class AmbiguityModel:
                 return 10
         return n
 
+    def count_for_commit(self, reading, closed):
+        count = self.count(closed)
+        if count == 1 and len(closed) < len(reading.filters):
+            return self.count(reading.values(include_open=True))
+        return count
+
 
 def matches(product, f):
     for k in ("category", "colour", "brand"):
@@ -143,15 +153,15 @@ class Agent:
         self.cache = {}              # filters -> search hits (never search the same thing twice)
         self.history = []            # (word index, filters) for features
         self.events = []             # for the demo UI
+        self.reading = Reading()
         self.n_search = 0
 
     def observe(self, word):
         """Never let an unexpected input crash a request: on any internal error, wait for more words."""
+        word = word if isinstance(word, str) else ""
         try:
             return self._observe(word)
         except Exception:   # noqa: BLE001 - robustness on unseen wording beats a traceback
-            if not self.words or self.words[-1] is not word:
-                self.words.append(word)
             return {"filters": {}, "confidence": 0.0}
 
     def finish(self):
@@ -168,9 +178,15 @@ class Agent:
 
     def _observe(self, word):
         self.words.append(word)
-        reading = self.parser.read(self.words)
+        # Keep pathological streams linear. The final parse still sees every word.
+        if len(self.words) > LIVE_WORD_LIMIT:
+            self.events.append({"t": len(self.words), "word": word, "filters": self.reading.values(),
+                                "candidates": self.events[-1]["candidates"] if self.events else 0,
+                                "p_wrong": 1.0, "action": "wait"})
+            return None
+        reading = self.reading = self.parser.read(self.words)
         closed = reading.values(include_open=False)
-        n_cands = self.model.count(closed)
+        n_cands = self.model.count_for_commit(reading, closed)
         feats = features(reading, closed, self.history, n_cands, self.model.size_optional)
         self.history.append(closed)
         p_wrong = self.gate.p_wrong(feats)
@@ -190,8 +206,7 @@ class Agent:
 
     def _finish(self):
         reading = self.parser.read(self.words)
-        final = {k: v for k, v in reading.values(include_open=True).items()
-                 if not (k == "max_price" and v < 100)}
+        final = reading.values(include_open=True)
         if self.committed is not None and matches(self.committed, final):
             return self.committed["product_id"]
         query = " ".join(self.words)
@@ -202,16 +217,20 @@ class Agent:
             self.n_search += 1
             if hits:
                 return hits[0]["product_id"]
-        # Relax filters from least to most reliable until something matches.
-        for drop in ((), ("max_price",), ("size",), ("brand",), ("max_price", "size"), ("colour",),
-                     ("max_price", "size", "brand")):
-            f = {k: v for k, v in final.items() if k not in drop}
-            hits = self._search(f, query=query, k=3)
-            if hits:
-                if len(hits) > 1 and self.committed is not None and \
-                        any(h["product_id"] == self.committed["product_id"] for h in hits):
-                    return self.committed["product_id"]
-                return hits[0]["product_id"]
+        # Preserve the requested category and as many of the other filters as possible.
+        relaxable = [field for field in RELAX_ORDER if field in final]
+        for count in range(len(relaxable) + 1):
+            for drop in combinations(relaxable, count):
+                f = {k: v for k, v in final.items() if k not in drop}
+                if self.model.count(f) == 0:
+                    continue
+                hits = self._search(f, query=query, k=3)
+                if hits:
+                    if self.committed is not None and any(
+                        h["product_id"] == self.committed["product_id"] for h in hits
+                    ):
+                        return self.committed["product_id"]
+                    return hits[0]["product_id"]
         return self.committed["product_id"] if self.committed else None
 
     # ------------------------------------------------------------------ helpers

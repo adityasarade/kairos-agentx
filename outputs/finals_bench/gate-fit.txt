@@ -1,0 +1,19 @@
+threshold 0.06: CV score 41.69  wrong 4  early 0.036  acc 1.000
+threshold 0.08: CV score 42.12  wrong 4  early 0.043  acc 1.000
+threshold 0.10: CV score 42.75  wrong 4  early 0.053  acc 1.000
+threshold 0.12: CV score 43.21  wrong 5  early 0.063  acc 1.000
+threshold 0.14: CV score 43.66  wrong 6  early 0.072  acc 1.000
+threshold 0.16: CV score 44.07  wrong 7  early 0.081  acc 1.000
+threshold 0.18: CV score 44.65  wrong 8  early 0.093  acc 1.000
+threshold 0.20: CV score 44.77  wrong 13  early 0.104  acc 1.000
+threshold 0.22: CV score 45.20  wrong 15  early 0.115  acc 1.000
+threshold 0.24: CV score 45.50  wrong 20  early 0.129  acc 1.000
+threshold 0.26: CV score 45.60  wrong 23  early 0.137  acc 1.000
+threshold 0.28: CV score 45.71  wrong 25  early 0.142  acc 1.000
+threshold 0.30: CV score 45.61  wrong 28  early 0.146  acc 1.000
+threshold 0.35: CV score 45.55  wrong 33  early 0.155  acc 1.000
+threshold 0.40: CV score 45.49  wrong 35  early 0.158  acc 1.000
+threshold 0.50: CV score 45.09  wrong 39  early 0.158  acc 1.000
+threshold 0.60: CV score 45.01  wrong 40  early 0.159  acc 1.000
+chosen threshold 0.26
+saved kairos/gate.json

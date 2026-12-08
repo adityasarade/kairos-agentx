@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "starter_kit"))
 
 import evaluate  # noqa: E402
 from kairos.agent import Agent, matches  # noqa: E402
-from kairos.policy import CommitGate, eligible, features, risk_keys  # noqa: E402
+from kairos.policy import CommitGate, features, learnable, risk_keys  # noqa: E402
 from search import load_catalogue  # noqa: E402
 
 CAT = {p["product_id"]: p for p in load_catalogue()}
@@ -47,10 +47,10 @@ def fit(requests):
         for t in range(1, len(words) + 1):
             reading = probe.parser.read(words[:t])
             closed = reading.values()
-            n = probe.model.count(closed)
+            n = probe.model.count_for_commit(reading, closed)
             f = features(reading, closed, history, n, probe.model.size_optional)
             history.append(closed)
-            if not eligible(f):
+            if not learnable(f):
                 continue
             key = str(min(f["mentioned"], 5))
             remaining = len(words) - t

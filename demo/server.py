@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "starter_kit"))
 from evaluate import BaselineAgent, Tools  # noqa: E402
 from kairos.agent import Agent, matches  # noqa: E402
-from kairos.policy import CommitGate, key_of  # noqa: E402
+from kairos.policy import CommitGate, eligible, key_of  # noqa: E402
 from search import load_catalogue, search  # noqa: E402
 
 BASELINE = 20.0
@@ -111,7 +111,7 @@ class GateTrace:
             "beta_risk": (wrong + a) / (total + a + b),
             "line": GATE.threshold * GATE.remaining_share(f),
             "lambda": GATE.threshold, "remaining": rem,
-            "guarded": not f["unique"] or bool(f["pending_corr"] or f["corr_prefix"]),
+            "guarded": not eligible(f),
         }
         return risk
 
@@ -152,7 +152,7 @@ class DemoRun:
         self.tools.word = i
         agent.observe(word)
         ev = dict(agent.events[-1])
-        reading = agent.parser.read(agent.words)
+        reading = agent.reading
         shown = reading.values(include_open=True)
         previous = self.events[-1]["shown_filters"] if self.events else {}
         ev.update(self.gate.decision)
@@ -179,10 +179,9 @@ class DemoRun:
             self.commits.append(ev)
 
     def finish(self):
-        # Mirror the full-reading normalization for the label only. Agent.finish() decides.
+        # Show the full reading in the label. Agent.finish() decides.
         reading = self.agent.parser.read(self.agent.words)
-        filters = {k: v for k, v in reading.values(include_open=True).items()
-                   if not (k == "max_price" and v < 100)}
+        filters = reading.values(include_open=True)
         committed = self.agent.committed
         fits = committed is not None and matches(committed, filters)
         first_call, before = len(self.tools.calls), self.tools.searches

@@ -73,7 +73,7 @@ COLOUR_FORMS = {
     "grey": ["grey", "gray", "charcoal"],
     "maroon": ["maroon", "burgundy", "wine", "wine red"],
     "navy": ["navy", "navy blue", "dark blue", "navy-blue"],
-    "olive": ["olive", "olive green", "olive-green", "army green"],
+    "olive": ["olive", "olive green", "olive-green", "army green", "zaitooni", "zaituni"],
     "pink": ["pink", "gulabi", "gulaabi"],
     "red": ["red", "laal", "lal", "laal rang"],
     "silver": ["silver", "chandi", "chaandi"],
@@ -81,6 +81,9 @@ COLOUR_FORMS = {
     "white": ["white", "safed", "safaid", "sufaid", "shwet", "safed rang"],
     "yellow": ["yellow", "peela", "pila", "peeli", "pili", "peele"],
 }
+
+FUZZY_COLOUR_FORMS = {"gray", "kaala", "safed", "neela", "nila", "hara", "laal",
+                      "peela", "gulabi", "bhura", "zaitooni"}
 
 # Letter sizes, by surface form. Number sizes are handled by the parser with cue words.
 LETTER_SIZE_FORMS = {
@@ -95,7 +98,8 @@ LETTER_SIZE_FORMS = {
 
 # These nouns describe the conversation, rather than the size of a product.
 NON_SIZE_HEADS = {"detail", "note", "rider", "caveat", "request", "change", "adjustment",
-                  "correction", "update", "point", "question", "favour", "favor"}
+                  "correction", "update", "point", "question", "favour", "favor", "present",
+                  "gift", "group"}
 
 # Prefix words that mean a size form is still being spoken.
 SIZE_PENDING = {"extra", "double", "x", "xx"}
@@ -120,18 +124,25 @@ AMBIGUOUS_UNITS = {"do", "sat", "tin", "che", "ath", "bis", "ek", "tees", "bees"
 MULTIPLIERS = {"hundred": 100, "sau": 100, "thousand": 1000, "hazaar": 1000, "hazar": 1000,
                "hajaar": 1000, "k": 1000, "grand": 1000}
 # Fractional prefixes: saadhe teen hazaar = 3.5 x 1000; dedh = 1.5; dhai = 2.5; paune do = 1.75.
-FRACTION_PREFIX = {"saadhe": 0.5, "sadhe": 0.5, "saade": 0.5, "sava": 0.25, "savaa": 0.25,
+FRACTION_PREFIX = {"saadhe": 0.5, "sadhe": 0.5, "saade": 0.5, "sava": 0.25, "savaa": 0.25, "sawa": 0.25,
                    "paune": -0.25, "pone": -0.25}
 FRACTION_WORDS = {"dedh": 1.5, "derh": 1.5, "dhai": 2.5, "dhaai": 2.5, "adhai": 2.5}
 
 PRICE_CUES_BEFORE = ["not more than", "no more than", "not over", "less than", "lesser than",
                      "up to", "upto", "under", "below", "within", "max", "maximum", "budget",
                      "at most", "around", "for", "price", "cheaper than", "only", "till",
-                     "rs", "rs.", "inr", "₹", "rupees", "range", "budget is", "limit"]
+                     "rs", "rs.", "inr", "₹", "rupees", "range", "budget is", "limit",
+                     "cap", "at or below", "can't exceed", "can't go over",
+                     "nothing above"]
 PRICE_CUES_AFTER = ["tak", "rupees", "rupee", "rs", "rs.", "inr", "ke andar", "se kam",
-                    "bucks", "max", "budget", "only", "ka budget", "/-"]
-SIZE_CUES_BEFORE = ["size", "uk", "waist", "number", "sz", "eu", "us", "fits", "w"]
-SIZE_CUES_AFTER = ["uk", "size", "waist", "number", "no", "no.", "w", "eu", "us"]
+                    "bucks", "max", "budget", "only", "ka budget", "/-", "tops", "se upar nahi"]
+SIZE_CUES_BEFORE = ["size", "uk", "waist", "number", "sz", "eu", "us", "fit", "fitting", "fits", "w"]
+SIZE_CUES_AFTER = ["uk", "size", "waist", "number", "w", "eu", "us"]
+
+# A trailing phrase with one of these cues still needs a shopper-supplied value.
+VALUE_PROMPTS = ("up to", "at most", "not over", "can't exceed", "can't go over", "nothing above",
+                 "can't stretch past", "must be", "has to be", "stick with", "spending limit",
+                 "spend is", "size", "waist", "uk", "oh and", "aur haan")
 
 # Words that mean the speaker is replacing what they just said.
 CORRECTION_MARKERS = ["oops", "sorry", "i mean", "i meant", "no wait", "wait", "make that",
@@ -143,7 +154,12 @@ CORRECTION_MARKERS = ["oops", "sorry", "i mean", "i meant", "no wait", "wait", "
                       "badal", "badlo", "nope", "galat", "ghalat",
                       "rephrase", "rephrasing", "restate", "restating", "revise", "revising",
                       "cross that out", "cross it out", "skip that bit", "skip that",
-                      "change of mind", "quick change", "yeh wala hatao", "ye wala hatao"]
+                      "change of mind", "quick change",
+                      "ruk", "ruko", "theek nahi", "yeh wala hatao", "ye wala hatao"]
+
+CORRECTION_MARKERS += [
+    f"{verb} {owner} mind" for verb in ("change", "changed", "changing") for owner in ("my", "our")
+] + [f"{verb} back to" for verb in ("go", "switch", "swap", "change")]
 
 # An intent verb after a speaker rejects their own wording: "no, I need …".
 INTENT_VERBS = {"want", "need", "prefer", "meant"}

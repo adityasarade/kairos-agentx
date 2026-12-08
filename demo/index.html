@@ -158,8 +158,19 @@ h2 { font-size: 21px; line-height: 1.2; letter-spacing: -.035em; }
 .mic[aria-pressed="true"] { background: var(--lilac); color: var(--panel); }
 .mic[aria-pressed="true"] .mic-icon { top: 14px; width: 12px; height: 12px; border-radius: 2px; background: currentColor; }
 .mic[aria-pressed="true"] .mic-icon::before, .mic[aria-pressed="true"] .mic-icon::after { display: none; }
-.actions { margin-top: 8px; }
+.actions { margin-top: 8px; flex-wrap: wrap; }
 .actions select { width: min(176px, 40%); }
+.jury-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.jury-agent { min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); }
+.jury-agent h2 { margin-bottom: 3px; font-size: 13px; letter-spacing: 0; }
+.jury-agent:first-child h2 { color: var(--accent); }
+.jury-agent p { overflow-wrap: anywhere; font-size: 12px; }
+.jury-agent p + p { color: var(--muted); font: 11px/1.4 var(--mono); }
 .transcript {
   min-width: 0;
   display: grid;
@@ -407,18 +418,32 @@ summary::-webkit-details-marker { display: none; }
     </div>
   </header>
 
-  <section class="panel capture" aria-label="Shopping request">
+  <section class="panel capture" aria-label="Jury mode">
     <form id="request">
-      <label for="query">What are you looking for?</label>
+      <label for="query">Jury mode</label>
       <div class="input-row">
         <button type="button" class="control mic" id="mic" title="Start voice input (English, India)" aria-label="Start voice input" aria-pressed="false"><span class="mic-icon" aria-hidden="true"></span></button>
         <input id="query" type="text" placeholder="Type or speak a shopping request" autocomplete="off" aria-describedby="input-hint" required>
         <button type="submit" class="control primary">Finish</button>
       </div>
       <div class="actions">
+        <button type="button" class="control" id="replay">Replay</button>
+        <button type="button" class="control" id="challenge" disabled>Challenge me</button>
         <button type="button" class="control" data-sample="dev-0002" disabled>Early commit</button>
         <button type="button" class="control" data-sample="dev-0041" disabled>Correction</button>
         <select id="samples" aria-label="Replay a sample" disabled><option value="">More samples</option></select>
+      </div>
+      <div class="jury-grid" aria-label="Kairos and starter-kit comparison" aria-live="polite">
+        <section class="jury-agent">
+          <h2>Kairos</h2>
+          <p id="kairos-pick">Waiting for a request</p>
+          <p id="kairos-timing"></p>
+        </section>
+        <section class="jury-agent">
+          <h2>Starter-kit baseline</h2>
+          <p id="baseline-pick">Waits for the full request</p>
+          <p id="baseline-timing"></p>
+        </section>
       </div>
     </form>
     <section class="transcript" aria-labelledby="transcript-title">
@@ -804,32 +829,61 @@ function renderSearch(event) {
   searchLog.scrollTop = 0;
 }
 
+function renderComparison(commit, event) {
+  const summary = final?.jury;
+  if (summary?.status === "no_exact_match") {
+    $("#kairos-pick").textContent = "No exact match";
+    $("#baseline-pick").textContent = summary.baseline.commit_t
+      ? "Fallback withheld at word " + summary.baseline.commit_t : "No product returned";
+    $("#kairos-timing").textContent = "0 words saved";
+    $("#baseline-timing").textContent = "0 words saved";
+    return;
+  }
+  const outcome = summary?.kairos ?? (commit && { product: commit.product, commit_t: commit.t });
+  const baseline = summary?.baseline;
+  $("#kairos-pick").textContent = outcome?.product?.title
+    ?? (event ? "Waiting for a match" : "Waiting for a request");
+  $("#kairos-timing").textContent = outcome
+    ? "Word " + outcome.commit_t + (summary ? " · " + wordLabel(outcome.words_saved) + " saved"
+      : event.commit_matches ? " · provisional commit" : " · rechecking new words")
+    : "";
+  $("#baseline-pick").textContent = baseline?.product
+    ? (baseline.exact ? "" : "Fallback · ") + baseline.product.title
+    : summary ? "No product returned" : "Waits for the full request";
+  $("#baseline-timing").textContent = baseline?.product
+    ? "Word " + baseline.commit_t + " · " + wordLabel(baseline.words_saved) + " saved"
+    : "";
+}
+
 function render() {
   const event = visible.at(-1);
-  const count = event?.candidates ?? catalogueSize;
-  const products = event?.products ?? [];
+  const noMatch = final?.jury?.status === "no_exact_match";
+  const count = noMatch ? 0 : event?.candidates ?? catalogueSize;
+  const products = noMatch ? final.jury.alternatives : event?.products ?? [];
   const commit = visible.findLast(step => step.action === "commit");
-  const survives = !!commit && (final ? commit.product.product_id === final.final_id : event.commit_matches);
+  const survives = !noMatch && !!commit && (final ? commit.product.product_id === final.final_id : event.commit_matches);
   const featured = survives ? commit.product : final?.final;
   const total = run && !run.partial ? run.n : null;
   let badge = commit ? "Final pick · revised" : "Selected at finish";
   if (survives) badge = "Committed at word " + commit.t +
     (total ? " of " + total + " · " + wordLabel(total - commit.t) + " early" : "");
   $("#matching-count").textContent = number.format(count);
-  $("#matching-caption").textContent = !event ? "Catalogue items"
+  $("#matching-caption").textContent = noMatch ? "No exact match — nearest alternatives" : !event ? "Catalogue items"
     : count > products.length ? "Showing " + products.length + " matching previews"
     : count === 1 ? "One matching product" : "Products matching settled filters";
   $("#count-fill").style.width = 100 * Math.log1p(count) / Math.log1p(catalogueSize) + "%";
-  $("#product-message").textContent = event ? "No products match the settled filters." : "Matches appear with the first word.";
+  $("#product-message").textContent = noMatch ? "No alternatives in this catalogue."
+    : event ? "No products match the settled filters." : "Matches appear with the first word.";
   renderCards(products, featured, survives, featured ? badge : "");
 
   const result = $("#result");
   result.hidden = !final;
   if (final) {
-    result.replaceChildren(el("span", "", final.final_id ? "Product " + final.final_id : "No product returned"));
-    if (final.gold) result.append(el("b", final.gold.correct ? "good" : "bad",
+    result.replaceChildren(el("span", "", noMatch ? final.jury.reason : "Product " + final.final_id));
+    if (final.gold && !noMatch) result.append(el("b", final.gold.correct ? "good" : "bad",
       final.gold.correct ? "✓ Correct on dev sample" : "Expected " + final.gold.target));
   }
+  renderComparison(commit, event);
   renderFilters(event);
   renderSearch(event);
 }
@@ -889,20 +943,20 @@ function showFinal() {
   render();
 }
 
-async function replay(text) {
+async function replay(text, label) {
   if (!text.trim()) return;
   const current = start("replay");
   query.value = text;
-  setStatus("Preparing replay");
+  setStatus(label ?? "Preparing replay");
   try {
-    const data = await request("/api/run", { text }, current);
+    const data = await request("/api/jury", { text }, current);
     if (operation !== current) return;
     run = data;
     catalogueSize = data.catalogue_size;
     for (const event of data.events) {
       if (operation !== current) return;
       appendWord(event);
-      setStatus("Replay · " + event.t + " / " + data.n, "live");
+      setStatus((label ?? "Replay") + " · " + event.t + " / " + data.n, "live");
       render();
       await new Promise(resolve => setTimeout(resolve, 400 / Number($("#speed").value)));
     }
@@ -916,14 +970,15 @@ async function replay(text) {
 
 function startLive(kind) {
   const current = start(kind);
-  current.session = crypto.randomUUID();
+  current.session = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+    byte => byte.toString(16).padStart(2, "0")).join("");
   return current;
 }
 
 async function sendLive(current, job) {
   current.sending = true;
   try {
-    const data = await request("/api/live", { session: current.session, ...job }, current);
+    const data = await request("/api/jury", { session: current.session, ...job }, current);
     if (operation !== current || current.job !== job) return;
     run = data;
     catalogueSize = data.catalogue_size;
@@ -981,6 +1036,7 @@ function typeLive(event) {
 }
 query.addEventListener("input", typeLive);
 query.addEventListener("compositionend", typeLive);
+$("#replay").onclick = () => replay(query.value);
 $("#request").onsubmit = event => {
   event.preventDefault();
   if (!query.value.trim()) return;
@@ -1053,6 +1109,15 @@ async function load(path) {
   if (!response.ok) throw new Error("HTTP " + response.status);
   return response.json();
 }
+load("/api/jury").then(challenges => {
+  const button = $("#challenge");
+  let next = 0;
+  button.disabled = !challenges.length;
+  button.onclick = () => {
+    const challenge = challenges[next++ % challenges.length];
+    replay(challenge.text, challenge.label);
+  };
+}).catch(error => notice("Could not load challenges. " + error.message));
 load("/api/samples").then(samples => {
   const select = $("#samples");
   for (const sample of samples) {

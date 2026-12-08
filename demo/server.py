@@ -16,7 +16,7 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "starter_kit"))
-from evaluate import Tools  # noqa: E402
+from evaluate import BaselineAgent, Tools  # noqa: E402
 from kairos.agent import Agent, matches  # noqa: E402
 from kairos.policy import CommitGate, key_of  # noqa: E402
 from search import load_catalogue, search  # noqa: E402
@@ -41,6 +41,18 @@ SAMPLE_IDS = [  # (dev id, label)
     ("dev-0200", "Hinglish · Beige sneakers"),
     ("dev-0041", "Size correction · Yellow tee"),
 ]
+CHALLENGES = [
+    {"label": "Double correction", "text": "I'm looking for yellow size M, no, size L, make that XXL tee not more than seven hundred"},
+    {"label": "Late constraint", "text": "Black running sneakers up to four thousand five hundred. One more thing, size 8 UK need it this week"},
+    {"label": "Hinglish", "text": "Mujhe gulabi Mehrin dress XS saadhe teen hazaar tak chahiye"},
+    {"label": "Brand typo", "text": "I'd like blue Sonqil headset within 7,000 as a gift"},
+    {"label": "No match", "text": "I need black headphones under ₹100, please"},
+]
+EXPLICIT_SIZE = re.compile(r"\b(?:size|uk|waist)[\s:#-]*(\d{1,3}(?:\.\d{1,2})?|[xsml]{1,8})\b", re.I)
+TINY_BUDGET = re.compile(
+    r"\b(?:under|below|within|budget(?: of)?|at most|up to|not more than)"
+    r"\s+(?:₹\s*|(?:rs\.?|inr)\s*)?(\d{1,2})(?![\w.]|,\d)"
+    r"(?!\s+(?:hundred|thousand|lakh|sau|hazaar|hazar|\d)\b)", re.I)
 
 
 def load_dev():
@@ -218,18 +230,88 @@ class DemoRun:
 REPLAY = DemoRun()
 
 
-def run_text(text, partial=False):
+def jury_summary(run, result):
+    if result["partial"]:
+        return {"status": "listening", "baseline": {"product": None, "commit_t": None, "words_saved": 0}}
+
+    words = run.agent.words
+    text = " ".join(words)
+    reading = run.agent.parser.read(words)
+    filters = reading.values(include_open=True)
+    # The scored agent can ignore an out-of-vocabulary size or an unfinished-looking
+    # price below ₹100. Keep explicit constraints when checking the jury's final pick.
+    for field, pattern in (("size", EXPLICIT_SIZE), ("max_price", TINY_BUDGET)):
+        explicit = list(pattern.finditer(text))
+        if explicit:
+            mention = reading.filters.get(field)
+            end = len(text[:explicit[-1].end()].split()) - 1
+            if mention is None or end > mention.end:
+                value = explicit[-1][1]
+                filters[field] = int(value) if field == "max_price" else value.upper()
+    product = result["final"]
+    baseline = BaselineAgent(Tools())
+    baseline.start("jury")
+    for word in words:
+        baseline.observe(word)
+    try:
+        baseline_product = CATALOGUE.get(baseline.finish())
+    except (ValueError, OverflowError):
+        baseline_product = None
+    gate = run.events[-1]["gate"]["features"]
+    if "category" not in filters:
+        reason = "The product category could not be identified."
+    elif gate["pending_corr"] or gate["corr_prefix"]:
+        reason = "The request ended during a correction."
+    elif product is None or not matches(product, filters):
+        reason = "The catalogue did not yield a product with every understood constraint."
+    else:
+        reason = None
+
+    n = result["n"]
+    commit = run.commits[-1] if result["words_early"] else None
+    baseline_t = n if baseline_product else None
+    if reason:
+        restriction = {"category": filters["category"]} if "category" in filters else {}
+        related = search(query=text, filters=restriction, k=len(CATALOGUE) if restriction else 3)
+        if restriction:
+            related.sort(key=lambda item: (
+                sum(not matches(item, {field: value}) for field, value in filters.items()),
+                max(0, item["price"] - filters.get("max_price", item["price"])),
+            ))
+        result.update(final=None, final_id=None, words_early=0, early_share=0)
+        product, commit, baseline_product = None, None, None
+    else:
+        related = []
+    return {
+        "status": "no_exact_match" if reason else "matched",
+        "reason": reason,
+        "filters": filters,
+        "alternatives": related[:3],
+        "kairos": {"product": product, "commit_t": (commit["t"] if commit else n) if product else None,
+                   "words_saved": n - commit["t"] if commit else 0},
+        "baseline": {"product": baseline_product, "commit_t": baseline_t,
+                     "words_saved": 0, "exact": bool(baseline_product and matches(baseline_product, filters))},
+    }
+
+
+def run_text(text, partial=False, jury=False):
     with RUN_LOCK:
         REPLAY.reset()
-        return REPLAY.update(text, partial)
+        result = REPLAY.update(text, partial)
+        if jury:
+            result["jury"] = jury_summary(REPLAY, result)
+        return result
 
 
-def run_live(session, text, partial):
+def run_live(session, text, partial, jury=False):
     with RUN_LOCK:
+        session = (jury, session)
         run = LIVE_RUNS.pop(session, None)
         if run is None:
             run = DemoRun()
         result = run.update(text, partial)
+        if jury:
+            result["jury"] = jury_summary(run, result)
         if partial and "events" in result:
             LIVE_RUNS[session] = run
             if len(LIVE_RUNS) > MAX_LIVE_RUNS:
@@ -263,6 +345,8 @@ def stats():
 
 
 class H(BaseHTTPRequestHandler):
+    timeout = 5
+
     def _send(self, code, body, ctype="application/json"):
         b = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode()
         self.send_response(code)
@@ -286,6 +370,8 @@ class H(BaseHTTPRequestHandler):
             self._send(200, samples())
         elif path == "/api/stats":
             self._send(200, stats())
+        elif path == "/api/jury":
+            self._send(200, CHALLENGES)
         elif path.startswith("/assets/"):
             self.serve_asset(path[len("/assets/"):])
         else:
@@ -309,23 +395,36 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?")[0]
-        if path not in ("/api/run", "/api/live"):
+        if path not in ("/api/run", "/api/live", "/api/jury"):
             return self._send(404, {"error": "not found"})
         try:
-            n = int(self.headers.get("Content-Length") or 0)
-            body = json.loads(self.rfile.read(n) or b"{}")
-            text, partial = str(body.get("text", "")), body.get("partial") is True
-            if path == "/api/live":
+            length = self.headers.get("Content-Length", "")
+            if self.headers.get("Transfer-Encoding") or not re.fullmatch(r"[0-9]{1,8}", length):
+                return self._send(400, {"error": "invalid Content-Length"})
+            n = int(length)
+            if n > 16384:
+                return self._send(413, {"error": "request body too large"})
+            body = json.loads(self.rfile.read(n).decode("utf-8"))
+            if not isinstance(body, dict) or not isinstance(body.get("text"), str):
+                return self._send(400, {"error": "expected text"})
+            text, partial = body["text"], body.get("partial") is True
+            words = text.split()
+            if not words or len(words) > 128 or any(len(w) > 128 or not w.isprintable() for w in words):
+                return self._send(400, {"error": "enter 1–128 words, up to 128 characters per word"})
+            jury = path == "/api/jury"
+            if path == "/api/live" or (jury and "session" in body):
                 session = body.get("session")
                 if not isinstance(session, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", session):
                     return self._send(400, {"error": "invalid live session"})
-                result = run_live(session, text, partial)
+                result = run_live(session, text, partial, jury)
             else:
-                result = run_text(text, partial)
-        except (ValueError, AttributeError) as e:
-            return self._send(400, {"error": str(e)})
-        except Exception as e:  # keep the demo alive
-            return self._send(500, {"error": str(e)})
+                result = run_text(text, partial, jury)
+        except (ValueError, RecursionError):
+            return self._send(400, {"error": "invalid request"})
+        except TimeoutError:
+            return self._send(408, {"error": "request body timed out"})
+        except Exception:
+            return self._send(500, {"error": "could not evaluate request"})
         self._send(200, result)
 
     def log_message(self, *a):
@@ -334,7 +433,12 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
+    ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8777)
     a = ap.parse_args()
-    print(f"Kairos demo on http://localhost:{a.port}")
-    ThreadingHTTPServer(("127.0.0.1", a.port), H).serve_forever()
+    with ThreadingHTTPServer((a.host, a.port), H) as server:
+        print(f"Kairos demo on http://{a.host}:{server.server_port}", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
